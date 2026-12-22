@@ -1,6 +1,4 @@
 import Domain
-import Foundation
-import Synchronization
 import Testing
 
 @testable import Features
@@ -215,70 +213,5 @@ struct DeleteExpenseTests {
 
         #expect(model.list == .stub())
         #expect(model.failure == nil)
-    }
-}
-
-private final class FakeServer: ExpenseRepository {
-    private struct State {
-        var expenses: [Expense]
-        var hidden: Set<Expense.ID> = []
-        var failure: ExpenseError?
-        var losesTheNextAnswer = false
-        var beforeDelete: @Sendable () async -> Void = {}
-        var beforeSave: @Sendable () async -> Void = {}
-    }
-
-    private let state: Mutex<State>
-
-    init(_ expenses: Expense...) {
-        state = Mutex(State(expenses: expenses))
-    }
-
-    var failure: ExpenseError? {
-        get { state.withLock { $0.failure } }
-        set { state.withLock { $0.failure = newValue } }
-    }
-
-    var beforeDelete: @Sendable () async -> Void {
-        get { state.withLock { $0.beforeDelete } }
-        set { state.withLock { $0.beforeDelete = newValue } }
-    }
-
-    var beforeSave: @Sendable () async -> Void {
-        get { state.withLock { $0.beforeSave } }
-        set { state.withLock { $0.beforeSave = newValue } }
-    }
-
-    var losesTheNextAnswer: Bool {
-        get { state.withLock { $0.losesTheNextAnswer } }
-        set { state.withLock { $0.losesTheNextAnswer = newValue } }
-    }
-
-    func list() async throws(ExpenseError) -> ExpenseList {
-        if let failure { throw failure }
-        let visible = state.withLock { state in
-            state.expenses.filter { !state.hidden.contains($0.id) }
-        }
-        return ExpenseList(
-            expenses: visible, total: visible.map(\.amount).reduce(.zero, +), count: visible.count)
-    }
-
-    func save(_ expense: Expense) async throws(ExpenseError) {
-        await beforeSave()
-        if let failure { throw failure }
-        state.withLock { state in
-            state.hidden.remove(expense.id)
-            state.expenses = state.expenses.map { $0.id == expense.id ? expense : $0 }
-        }
-    }
-
-    func delete(_ id: Expense.ID) async throws(ExpenseError) {
-        await beforeDelete()
-        if let failure { throw failure }
-        state.withLock { _ = $0.hidden.insert(id) }
-        if losesTheNextAnswer {
-            losesTheNextAnswer = false
-            throw .serverUnreachable
-        }
     }
 }

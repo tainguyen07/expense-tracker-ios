@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ExpenseRow: View {
     let expense: Expense
+    var day: String?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -10,7 +11,7 @@ struct ExpenseRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(expense.title)
                     .lineLimit(2)
-                Text(expense.category.name)
+                Text([expense.category.name, day].compactMap(\.self).joined(separator: " · "))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

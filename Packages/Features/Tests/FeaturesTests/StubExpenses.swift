@@ -14,7 +14,9 @@ final class StubExpenses: ExpenseRepository {
         received.withLock { $0 }
     }
 
-    func list() async throws(ExpenseError) -> ExpenseList {
+    func list(
+        _ query: ExpenseQuery, after page: String?, limit: Int
+    ) async throws(ExpenseError) -> ExpenseList {
         try await answer()
     }
 
@@ -35,9 +37,12 @@ extension ExpenseList {
 }
 
 extension Expense {
-    static func stub(_ title: String, _ amount: Int, on day: CalendarDay) throws -> Expense {
+    static func stub(
+        _ title: String, _ amount: Int, id: UUID = UUID(), in category: ExpenseCategory = .food,
+        on day: CalendarDay
+    ) throws -> Expense {
         try Expense(
-            id: UUID(), title: title, amount: Money(minorUnits: amount), category: .food, day: day)
+            id: id, title: title, amount: Money(minorUnits: amount), category: category, day: day)
     }
 }
 

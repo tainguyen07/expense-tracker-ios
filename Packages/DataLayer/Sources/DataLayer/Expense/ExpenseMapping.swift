@@ -5,7 +5,22 @@ extension ExpenseList {
     init?(_ response: ExpenseListResponse) {
         let expenses = response.expenses.compactMap(Expense.init)
         guard expenses.count == response.expenses.count else { return nil }
-        self.init(expenses: expenses, total: Money(minorUnits: response.total), count: response.count)
+        self.init(
+            expenses: expenses, total: Money(minorUnits: response.total), count: response.count,
+            next: response.next)
+    }
+}
+
+extension ExpenseListRequest {
+    init(_ query: ExpenseQuery, after page: String?, limit: Int) {
+        self.init(
+            from: query.days?.lowerBound.description,
+            to: query.days?.upperBound.description,
+            category: Array(query.categories),
+            order: query.order.rawValue,
+            after: page,
+            limit: limit
+        )
     }
 }
 
