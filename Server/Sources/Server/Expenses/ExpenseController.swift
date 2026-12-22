@@ -17,7 +17,7 @@ struct ExpenseController: RouteCollection {
         let userID = try request.auth.require(UserSession.self).$user.id
         let records = try await ExpenseRecord.query(on: request.db)
             .filter(\.$id.$user.$id == userID)
-            .with(\.$category)
+            .with(\.$category, withDeleted: true)
             .sort(\.$day, .descending)
             .sort(\.$createdAt, .descending)
             .all()
@@ -33,9 +33,7 @@ struct ExpenseController: RouteCollection {
         let id = try request.parameters.require("id", as: UUID.self)
         let content = try request.content.decode(SaveExpenseRequest.self)
 
-        guard let category = try await CategoryRecord.find(content.categoryID, on: request.db) else {
-            throw Abort(.unprocessableEntity, reason: "The category does not exist.")
-        }
+        let category = try await category(content.categoryID, for: userID, on: request.db)
         guard let day = CalendarDay(content.day) else {
             throw Abort(.unprocessableEntity, reason: "The day must look like 2026-12-22.")
         }
@@ -44,7 +42,7 @@ struct ExpenseController: RouteCollection {
                 id: id,
                 title: content.title,
                 amount: Money(minorUnits: content.amount),
-                category: ExpenseCategory(category),
+                category: category,
                 day: day,
                 location: content.location,
                 notes: content.notes
@@ -54,6 +52,17 @@ struct ExpenseController: RouteCollection {
             throw Abort(.unprocessableEntity, reason: "The title, amount, location or notes are not valid.")
         }
         return .noContent
+    }
+
+    private func category(
+        _ id: UUID, for userID: User.IDValue, on database: any Database
+    ) async throws -> ExpenseCategory {
+        let record = try await CategoryRecord.usable(by: userID, on: database)
+            .withDeleted().filter(\.$id == id).first()
+        guard let record else {
+            throw Abort(.unprocessableEntity, reason: "The category does not exist.")
+        }
+        return record.deletedAt == nil ? try ExpenseCategory(record) : .other
     }
 
     @Sendable private func delete(_ request: Request) async throws -> HTTPStatus {

@@ -52,17 +52,3 @@ public struct ExpenseListResponse: Codable, Sendable {
         self.count = count
     }
 }
-
-public struct CategoryResponse: Codable, Sendable {
-    public let id: UUID
-    public let name: String
-    public let icon: String
-    public let tint: String
-
-    public init(id: UUID, name: String, icon: String, tint: String) {
-        self.id = id
-        self.name = name
-        self.icon = icon
-        self.tint = tint
-    }
-}
