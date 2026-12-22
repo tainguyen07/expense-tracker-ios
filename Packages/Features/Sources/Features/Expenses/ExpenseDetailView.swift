@@ -35,7 +35,7 @@ struct ExpenseDetailView: View {
                 .foregroundStyle(Color.accentColor)
         }
         .sheet(item: $form, onDismiss: reload) { form in
-            ExpenseFormView(model: form) { expense = $0 }
+            ExpenseFormView(model: form, onSave: show)
         }
         .onChange(of: model.expense(expense.id)) { _, latest in
             if let latest { expense = latest }
@@ -66,6 +66,11 @@ struct ExpenseDetailView: View {
             Text(expense.notes).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func show(_ edited: Expense) {
+        expense = edited
+        model.show(edited)
     }
 
     private func delete() {

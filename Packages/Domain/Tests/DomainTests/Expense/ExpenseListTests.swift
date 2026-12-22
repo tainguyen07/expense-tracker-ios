@@ -3,9 +3,9 @@ import Foundation
 import Testing
 
 struct ExpenseListTests {
-    private func expense(_ amount: Int) throws -> Expense {
+    private func expense(_ amount: Int, id: UUID = UUID()) throws -> Expense {
         try Expense(
-            id: UUID(), title: "Lunch", amount: Money(minorUnits: amount), category: .food,
+            id: id, title: "Lunch", amount: Money(minorUnits: amount), category: .food,
             day: #require(CalendarDay("2026-12-22")))
     }
 
@@ -23,5 +23,25 @@ struct ExpenseListTests {
         let list = try ExpenseList(expenses: [expense(85_000)], total: Money(minorUnits: 85_000), count: 1)
 
         #expect(list.removing([UUID()]) == list)
+    }
+
+    @Test func replacingAnExpenseKeepsItsPlaceAndCorrectsTheTotal() throws {
+        let lunch = try expense(85_000)
+        let taxi = try expense(62_000)
+        let cheaperLunch = try expense(80_000, id: lunch.id)
+        let list = ExpenseList(expenses: [lunch, taxi], total: Money(minorUnits: 500_000), count: 9)
+
+        let edited = list.replacing(cheaperLunch)
+
+        #expect(
+            edited
+                == ExpenseList(
+                    expenses: [cheaperLunch, taxi], total: Money(minorUnits: 495_000), count: 9))
+    }
+
+    @Test func replacingAnExpenseThatIsNotListedChangesNothing() throws {
+        let list = try ExpenseList(expenses: [expense(85_000)], total: Money(minorUnits: 85_000), count: 1)
+
+        #expect(try list.replacing(expense(62_000)) == list)
     }
 }

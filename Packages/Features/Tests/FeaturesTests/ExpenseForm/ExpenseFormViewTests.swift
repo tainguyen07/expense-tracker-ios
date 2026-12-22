@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 import Testing
 
@@ -5,16 +6,20 @@ import Testing
 
 @MainActor
 struct ExpenseFormViewTests {
-    @Test func closingTheFormReleasesItsModel() async throws {
+    @Test(arguments: [false, true])
+    func closingTheFormReleasesItsModel(isEditing: Bool) async throws {
         let expenses = ExpensesModel(
             expenses: StubExpenses(), places: StubPlaces(), currentDay: { .monday })
         weak var released: ExpenseFormModel?
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
 
         do {
-            let form = expenses.newExpense()
+            let form =
+                try isEditing
+                ? expenses.edit(.stub("Lunch", 85_000, on: .monday)) : expenses.newExpense()
             released = form
-            window.rootViewController = UIHostingController(rootView: ExpenseFormView(model: form))
+            window.rootViewController = UIHostingController(
+                rootView: ExpenseFormView(model: form, onSave: expenses.show))
             window.isHidden = false
             window.layoutIfNeeded()
             await form.findPlace()

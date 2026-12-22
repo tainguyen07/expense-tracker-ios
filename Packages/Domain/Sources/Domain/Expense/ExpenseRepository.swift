@@ -27,6 +27,14 @@ public struct ExpenseList: Equatable, Sendable {
             total: removed.map(\.amount).reduce(total, -),
             count: count - removed.count)
     }
+
+    public func replacing(_ expense: Expense) -> ExpenseList {
+        guard let index = expenses.firstIndex(where: { $0.id == expense.id }) else { return self }
+        var edited = expenses
+        edited[index] = expense
+        return ExpenseList(
+            expenses: edited, total: total - expenses[index].amount + expense.amount, count: count)
+    }
 }
 
 public enum ExpenseError: Error {

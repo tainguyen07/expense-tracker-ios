@@ -84,6 +84,11 @@ final class ExpensesModel {
         }
     }
 
+    func show(_ edited: Expense) {
+        latestLoad += 1
+        loaded = loaded?.replacing(edited)
+    }
+
     func delete(_ expense: Expense) async {
         guard beingDeleted.insert(expense.id).inserted else { return }
         do {
