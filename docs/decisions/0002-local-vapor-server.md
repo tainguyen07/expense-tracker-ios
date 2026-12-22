@@ -16,4 +16,5 @@ Firebase was the main alternative. It would mean less code, but a reviewer would
 - The app loads one page at a time, so a long history does not slow the list down.
 - SQLite allows one writer at a time. Running several server instances would need PostgreSQL, which Fluent supports with a different driver.
 - The first build compiles Vapor and takes a few minutes.
-- A physical iPhone cannot reach `localhost` on the Mac, so the server address has to be configurable.
+- A physical iPhone cannot reach `localhost` on the Mac, so the address is a build setting, `SERVER_HOST`.
+- The server speaks plain HTTP, and the app allows that only for local addresses. A deployed server would need HTTPS.

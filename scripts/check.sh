@@ -6,9 +6,8 @@ logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
 
 # Xcode 26 silences warnings in packages, so a manifest that turns them into errors does not build.
-build_for_simulator() {
-    xcodebuild -destination 'generic/platform=iOS Simulator' -quiet "$@" \
-        CODE_SIGNING_ALLOWED=NO SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
+xcodebuild_strict() {
+    xcodebuild "$@" SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
 }
 
 check_lint() {
@@ -25,20 +24,34 @@ check_domain() {
     swift test --package-path Packages/Domain -Xswiftc -warnings-as-errors
 }
 
+check_contract() {
+    swift build --package-path Packages/APIContract -Xswiftc -warnings-as-errors
+}
+
+check_data() {
+    swift test --package-path Packages/DataLayer -Xswiftc -warnings-as-errors
+}
+
 # Built outside the app, where a module missing from Package.swift cannot be found.
 check_features() {
-    (cd Packages/Features && build_for_simulator -scheme Features -derivedDataPath ../../.build/features)
+    (cd Packages/Features && xcodebuild_strict build -scheme Features \
+        -destination 'generic/platform=iOS Simulator' -derivedDataPath ../../.build/features)
 }
 
 check_app() {
-    build_for_simulator -project ExpenseTracker.xcodeproj -scheme ExpenseTracker -derivedDataPath .build/app
+    local simulator
+    simulator=$(xcrun simctl list devices available | grep iPhone | tail -1 | grep -oE '[0-9A-F-]{36}')
+    xcrun simctl bootstatus "$simulator" -b
+    xcodebuild_strict test -project ExpenseTracker.xcodeproj -scheme ExpenseTracker \
+        -destination "platform=iOS Simulator,id=$simulator" -derivedDataPath .build/app \
+        -only-testing:ExpenseTrackerTests -only-testing:FeaturesTests
 }
 
 check_server() {
     swift test --package-path Server
 }
 
-[ $# -gt 0 ] || set -- lint purity domain features app server
+[ $# -gt 0 ] || set -- lint purity domain contract data features app server
 
 pids=()
 for name in "$@"; do

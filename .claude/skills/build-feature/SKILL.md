@@ -10,4 +10,4 @@ description: Builds one feature from acceptance criteria to an open pull request
 5. Prove that every commit stands alone: `git rebase --exec scripts/check.sh main`.
 6. Write the diff with `mkdir -p .review && git diff main... > .review/diff.patch`. Give the `reviewer` agent that path and the criteria, without explaining the solution.
 7. Reproduce each finding with a failing test before fixing it. Say why if you reject one.
-8. Open the pull request with the criteria, screenshots of changed screens, and what was not tested. Then stop.
+8. Open the pull request with the criteria, the test that proves each one, and what was not tested. Show a new screen as it is and a changed screen before and after. Then stop.

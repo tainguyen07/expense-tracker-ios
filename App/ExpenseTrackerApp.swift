@@ -1,15 +1,26 @@
+import DataLayer
 import Features
 import SwiftUI
 
 @main
 struct ExpenseTrackerApp: App {
+    private let accounts: RemoteAccountRepository
+
+    init() {
+        guard let address = Bundle.main.object(forInfoDictionaryKey: "ServerURL") as? String,
+            let server = URL(string: address)
+        else { preconditionFailure("Info.plist needs a valid ServerURL") }
+
+        accounts = RemoteAccountRepository(
+            server: server,
+            transport: URLSession(configuration: .ephemeral),
+            storage: KeychainSessionStorage(service: "io.github.tainguyen07.ExpenseTracker")
+        )
+    }
+
     var body: some Scene {
         WindowGroup {
-            ScrollView {
-                AuthHeader(title: "Expense Tracker", subtitle: "Your expenses stay private to you.")
-                    .padding(24)
-            }
-            .background(Color(.systemGroupedBackground))
+            RootView(accounts: accounts)
         }
     }
 }

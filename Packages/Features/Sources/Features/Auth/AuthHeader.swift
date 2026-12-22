@@ -1,15 +1,10 @@
 import SwiftUI
 
-public struct AuthHeader: View {
-    private let title: LocalizedStringKey
-    private let subtitle: LocalizedStringKey
+struct AuthHeader: View {
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
 
-    public init(title: LocalizedStringKey, subtitle: LocalizedStringKey) {
-        self.title = title
-        self.subtitle = subtitle
-    }
-
-    public var body: some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: "wallet.bifold")
                 .font(.title)

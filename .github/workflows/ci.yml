@@ -23,13 +23,13 @@ jobs:
         include:
           - name: Packages
             os: ubuntu-24.04
-            checks: lint purity domain
+            checks: lint purity domain contract
           - name: Server
             os: ubuntu-24.04
             checks: server
           - name: App
             os: macos-26
-            checks: features app
+            checks: data features app
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6

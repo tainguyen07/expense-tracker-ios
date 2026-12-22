@@ -33,4 +33,4 @@
 
 - Ask before adding a dependency or changing a public API.
 - Report what was run and what was not.
-- Open the pull request and stop. A person reviews and merges it.
+- Open the pull request and stop. Merge only when the owner asks.
