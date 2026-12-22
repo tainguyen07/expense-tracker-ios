@@ -22,22 +22,31 @@ final class CategoriesModel {
     private var deleted: Set<CustomCategory.ID> = []
     private var latestLoad = 0
     private var isUpToDate = false
-    private var runningDeletes = 0
+    private var beingDeleted: Set<CustomCategory.ID> = []
 
     init(categories: any CategoryRepository) {
         self.categories = categories
     }
 
     var custom: [CustomCategory]? {
-        loaded?.filter { !deleted.contains($0.id) }
+        loaded?.filter { !deleted.contains($0.id) && !beingDeleted.contains($0.id) }
+    }
+
+    /// Also has the categories whose delete the server has not confirmed yet.
+    var existing: [ExpenseCategory]? {
+        loaded.map { ExpenseCategory.builtIn + $0.filter { !deleted.contains($0.id) }.map(\.category) }
+    }
+
+    var all: [ExpenseCategory] {
+        ExpenseCategory.builtIn + (custom ?? []).map(\.category)
     }
 
     func choices(including chosen: ExpenseCategory) -> [ExpenseCategory] {
-        let choices = ExpenseCategory.builtIn + (custom ?? []).map(\.category)
+        let choices = all
         return choices.contains { $0.id == chosen.id } ? choices : choices + [chosen]
     }
 
-    var isDeleting: Bool { runningDeletes > 0 }
+    var isDeleting: Bool { !beingDeleted.isEmpty }
 
     /// `nil` when the number may have changed since the last load.
     func expenseCount(in category: CustomCategory) -> Int? {
@@ -73,14 +82,13 @@ final class CategoriesModel {
     }
 
     func delete(_ category: CustomCategory) async {
-        deleted.insert(category.id)
+        beingDeleted.insert(category.id)
         failure = nil
-        runningDeletes += 1
-        defer { runningDeletes -= 1 }
+        defer { beingDeleted.remove(category.id) }
         do {
             try await categories.delete(category.id)
+            deleted.insert(category.id)
         } catch {
-            deleted.remove(category.id)
             failure = .deleting(category, error)
         }
     }

@@ -172,7 +172,7 @@ struct ExpensesModelTests {
             day: .monday)
 
         isOffline.withLock { $0 = true }
-        model.show(edited)
+        model.show(edited, isNew: false)
         await model.load()
 
         #expect(model.expense(lunch.id) == edited)
@@ -202,7 +202,7 @@ struct ExpensesModelTests {
 
         async let refresh: Void = model.load()
         for await _ in arrived {}
-        model.show(edited)
+        model.show(edited, isNew: false)
         release.finish()
         await refresh
 

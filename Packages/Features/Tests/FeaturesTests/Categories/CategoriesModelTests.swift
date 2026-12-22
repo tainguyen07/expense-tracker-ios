@@ -104,6 +104,29 @@ struct CategoriesModelTests {
         #expect(!model.isDeleting)
     }
 
+    @Test(.timeLimit(.minutes(1))) func aCategoryExistsUntilTheServerHasDeletedIt() async throws {
+        let pets = try CustomCategory.stub("Pets")
+        let categories = StubCategories(pets)
+        let model = CategoriesModel(categories: categories)
+        #expect(model.existing == nil)
+        await model.load()
+        let (released, release) = AsyncStream.makeStream(of: Void.self)
+        let (arrived, arrive) = AsyncStream.makeStream(of: Void.self)
+        categories.holdNextDelete {
+            arrive.finish()
+            for await _ in released {}
+        }
+
+        async let delete: Void = model.delete(pets)
+        for await _ in arrived {}
+        #expect(model.custom == [])
+        #expect(model.existing == ExpenseCategory.builtIn + [pets.category])
+        release.finish()
+        await delete
+
+        #expect(model.existing == ExpenseCategory.builtIn)
+    }
+
     @Test func doesNotGiveAnExpenseCountThatMayBeOld() async {
         let server = StubCategories(pets)
         let model = CategoriesModel(categories: server)

@@ -10,9 +10,12 @@ struct APIClient {
     let transport: any HTTPTransport
 
     func send(
-        _ method: String, _ path: String, body: Data? = nil, token: String? = nil
+        _ method: String, _ path: String, query: [URLQueryItem] = [], body: Data? = nil,
+        token: String? = nil
     ) async throws(Failure) -> Data {
-        var request = URLRequest(url: server.appending(path: path), timeoutInterval: 15)
+        var url = server.appending(path: path)
+        if !query.isEmpty { url.append(queryItems: query) }
+        var request = URLRequest(url: url, timeoutInterval: 15)
         request.httpMethod = method
         request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

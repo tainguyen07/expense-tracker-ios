@@ -9,8 +9,11 @@ public struct RemoteExpenseRepository: ExpenseRepository {
         self.accounts = accounts
     }
 
-    public func list() async throws(ExpenseError) -> ExpenseList {
-        let data = try await send("GET", "expenses")
+    public func list(
+        _ query: ExpenseQuery, after page: String?, limit: Int
+    ) async throws(ExpenseError) -> ExpenseList {
+        let request = ExpenseListRequest(query, after: page, limit: limit)
+        let data = try await send("GET", "expenses", query: request.queryItems)
         guard let response = try? JSONDecoder().decode(ExpenseListResponse.self, from: data),
             let list = ExpenseList(response)
         else { throw .unexpectedResponse }
@@ -29,10 +32,10 @@ public struct RemoteExpenseRepository: ExpenseRepository {
     }
 
     private func send(
-        _ method: String, _ path: String, body: Data? = nil
+        _ method: String, _ path: String, query: [URLQueryItem] = [], body: Data? = nil
     ) async throws(ExpenseError) -> Data {
         do {
-            return try await accounts.sendSignedIn(method, path, body: body)
+            return try await accounts.sendSignedIn(method, path, query: query, body: body)
         } catch {
             throw ExpenseError(error)
         }

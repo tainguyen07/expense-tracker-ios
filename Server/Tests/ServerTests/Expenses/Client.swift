@@ -36,8 +36,15 @@ struct Client {
         try await send(.GET, "categories").content.decode(CategoryListResponse.self).categories
     }
 
-    func list() async throws -> ExpenseListResponse {
-        try await send(.GET, "expenses").content.decode(ExpenseListResponse.self)
+    func list(_ query: ExpenseListRequest = ExpenseListRequest()) async throws -> ExpenseListResponse {
+        try await answer(to: query).content.decode(ExpenseListResponse.self)
+    }
+
+    func answer(to query: ExpenseListRequest) async throws -> TestingHTTPResponse {
+        var url = URLComponents()
+        url.path = "expenses"
+        url.queryItems = query.queryItems
+        return try await send(.GET, url.string ?? "")
     }
 }
 

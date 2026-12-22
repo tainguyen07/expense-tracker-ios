@@ -2,6 +2,8 @@ import Domain
 import SwiftUI
 
 struct ExpensesView: View {
+    private static let top = "top"
+
     @State private var model: ExpensesModel
     @State private var categories: CategoriesModel
     @Environment(\.scenePhase) private var scenePhase
@@ -37,17 +39,32 @@ struct ExpensesView: View {
                 .navigationTitle("Expenses")
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { accountButton }
-                    ToolbarItem(placement: .topBarTrailing) { addButton }
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        filterButton
+                        addButton
+                    }
                 }
                 .navigationDestination(for: Expense.self) { expense in
                     ExpenseDetailView(model: model, expense: expense)
                 }
         }
         .task(id: scenePhase) {
-            if scenePhase == .active { await model.load() }
+            guard scenePhase == .active else { return }
+            await loadEverything()
+        }
+        .onChange(of: model.filter) {
+            Task { await model.load() }
+        }
+        .onChange(of: categories.existing) { _, existing in
+            if let existing { model.keepOnly(existing) }
+        }
+        .sheet(isPresented: $model.isShowingFilter) {
+            FilterView(model: model, categories: categories)
         }
         .sheet(item: $model.form, onDismiss: reload) { form in
-            ExpenseFormView(model: form, categories: categories, onSave: model.show)
+            ExpenseFormView(model: form, categories: categories) {
+                model.show($0, isNew: !form.isEditing)
+            }
         }
         .sheet(isPresented: $model.isShowingAccount, onDismiss: reload) {
             AccountView(account: account, categories: categories, signOut: signOut)
@@ -97,45 +114,92 @@ struct ExpensesView: View {
     }
 
     private func expenses(_ list: ExpenseList) -> some View {
+        ScrollViewReader { proxy in
+            rows(of: list)
+                .onChange(of: model.shownFilter) { proxy.scrollTo(Self.top) }
+                .opacity(isWaiting ? 0.5 : 1)
+                .animation(.default, value: isWaiting)
+        }
+    }
+
+    private func rows(of list: ExpenseList) -> some View {
         List {
             if let failure = model.failure {
                 Section {
                     RetryNotice(
-                        failure: failure, detail: "Recent changes may be missing below.",
-                        retry: model.load)
+                        failure: failure, detail: "Showing the last loaded list.",
+                        retry: loadEverything)
+                }
+            } else if !categories.hasFailedDelete, let failure = categories.failure {
+                Section {
+                    RetryNotice(
+                        failure: failure.error, detail: failure.detail, retry: categories.retry)
                 }
             }
             if !list.expenses.isEmpty {
-                Section { total(of: list) }
+                Section { total(of: list).id(Self.top) }
             }
-            ForEach(model.days) { day in
+            Section {
+                CategoryChips(chosen: $model.filter.categories, categories: categories.all)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+            if model.shownFilter.order.isByAmount, !list.expenses.isEmpty {
                 Section {
-                    ForEach(day.expenses) { expense in
-                        NavigationLink(value: expense) { ExpenseRow(expense: expense) }
-                            .swipeActions {
-                                Button("Delete", systemImage: "trash", role: .destructive) {
-                                    Task { await model.delete(expense) }
-                                }
-                            }
+                    ForEach(list.expenses) { expense in
+                        row(expense, day: expense.day.shortTitle(today: model.today))
                     }
                 } header: {
-                    header(of: day)
+                    orderHeader
                 }
+            } else {
+                ForEach(model.days) { day in
+                    Section {
+                        ForEach(day.expenses) { row($0) }
+                    } header: {
+                        header(of: day)
+                    }
+                }
+            }
+            if let next = list.next {
+                Section { nextPage(next) }
             }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .listSectionSpacing(.compact)
-        .refreshable { await model.load() }
+        .refreshable { await loadEverything() }
         .overlay {
-            if list.expenses.isEmpty { emptyState }
+            if list.expenses.isEmpty && list.next == nil { emptyState }
         }
         .animation(.default, value: list)
     }
 
+    private func row(_ expense: Expense, day: String? = nil) -> some View {
+        NavigationLink(value: expense) { ExpenseRow(expense: expense, day: day) }
+            .swipeActions {
+                Button("Delete", systemImage: "trash", role: .destructive) {
+                    Task { await model.delete(expense) }
+                }
+            }
+    }
+
+    @ViewBuilder private func nextPage(_ next: String) -> some View {
+        if let failure = model.moreFailure {
+            RetryNotice(
+                failure: failure, detail: "The rest of the list is not loaded.", retry: model.loadMore)
+        } else {
+            ProgressView()
+                .id(next)
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+                .task(id: next) { await model.loadMore() }
+        }
+    }
+
     private func total(of list: ExpenseList) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("All expenses")
+            periodTitle
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Text(list.total.text)
@@ -153,7 +217,7 @@ struct ExpensesView: View {
         HStack {
             Text(day.day.title(today: model.today))
             Spacer()
-            Text(day.total.text).monospacedDigit()
+            if let total = day.total { Text(total.text).monospacedDigit() }
         }
         .font(.subheadline.weight(.semibold))
         .textCase(nil)
@@ -161,11 +225,29 @@ struct ExpensesView: View {
         .accessibilityAddTraits(.isHeader)
     }
 
+    private var periodTitle: Text {
+        let period = model.shownFilter.title(of: model.shownDays)
+        let categories = model.shownFilter.categories.count
+        return categories == 0
+            ? Text(period) : Text("\(period) · ^[\(categories) category](inflect: true)")
+    }
+
+    private var orderHeader: some View {
+        HStack {
+            Text(model.shownFilter.order.title)
+            Spacer()
+            Button("Reset") { model.filter.order = .newestFirst }
+                .foregroundStyle(Color.accentColor)
+        }
+        .font(.subheadline.weight(.semibold))
+        .textCase(nil)
+    }
+
     private var emptyState: some View {
         ContentUnavailableView {
-            Label("No expenses yet", systemImage: "doc.text")
+            Label(model.shownFilter.emptyTitle, systemImage: "doc.text")
         } description: {
-            Text("Add your first expense to see it here.")
+            Text(model.shownFilter.emptyAdvice)
         } actions: {
             Button(action: add) {
                 Text("Add Expense")
@@ -174,7 +256,20 @@ struct ExpensesView: View {
                     .padding(.horizontal, 12)
             }
             .buttonStyle(.borderedProminent)
+            if !model.shownFilter.showsEverything {
+                Button("Show All Expenses") { model.filter = ExpenseFilter(period: .all) }
+            }
         }
+    }
+
+    private var isWaiting: Bool { model.isOutdated && model.failure == nil }
+
+    private var filterButton: some View {
+        Button("Filter & Sort", systemImage: "line.3.horizontal.decrease") {
+            model.isShowingFilter = true
+        }
+        .tint(model.filter.changeCount > 0 ? Color.accentColor : Color.primary)
+        .badge(model.filter.changeCount)
     }
 
     private var addButton: some View {
@@ -194,6 +289,12 @@ struct ExpensesView: View {
     }
 
     private func reload() {
-        Task { await model.load() }
+        Task { await loadEverything() }
+    }
+
+    private func loadEverything() async {
+        async let choices: Void = categories.load()
+        await model.load()
+        await choices
     }
 }

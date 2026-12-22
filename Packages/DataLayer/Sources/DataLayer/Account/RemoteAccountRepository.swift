@@ -44,11 +44,11 @@ public actor RemoteAccountRepository: AccountRepository {
     }
 
     func sendSignedIn(
-        _ method: String, _ path: String, body: Data? = nil
+        _ method: String, _ path: String, query: [URLQueryItem] = [], body: Data? = nil
     ) async throws(APIClient.Failure) -> Data {
         guard let token = session?.token else { throw .refused(status: 401) }
         do {
-            return try await api.send(method, path, body: body, token: token)
+            return try await api.send(method, path, query: query, body: body, token: token)
         } catch {
             if case .refused(status: 401) = error, session?.token == token {
                 replaceSession(with: nil)

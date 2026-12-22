@@ -42,7 +42,7 @@ final class ExpenseRecord: Model, @unchecked Sendable {
 
     init() {}
 
-    init(_ expense: Expense, userID: User.IDValue) {
+    init(_ expense: Expense, userID: User.IDValue, createdAt: Date = Date()) {
         id = Key(userID: userID, expenseID: expense.id)
         title = expense.title
         amount = expense.amount.minorUnits
@@ -50,7 +50,9 @@ final class ExpenseRecord: Model, @unchecked Sendable {
         day = expense.day.description
         location = expense.location
         notes = expense.notes
-        createdAt = Date()
+        // SQLite dates are read back in whole microseconds, and the next page starts from what was read.
+        self.createdAt = Date(
+            timeIntervalSinceReferenceDate: (createdAt.timeIntervalSinceReferenceDate * 1e6).rounded() / 1e6)
     }
 
     /// Puts the expense in Other when its category has just been deleted.
