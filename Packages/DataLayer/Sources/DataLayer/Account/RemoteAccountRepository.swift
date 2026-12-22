@@ -40,12 +40,21 @@ public actor RemoteAccountRepository: AccountRepository {
     }
 
     public func checkSession() async {
-        guard let token = session?.token else { return }
+        _ = try? await sendSignedIn("GET", "sessions/current")
+    }
+
+    func sendSignedIn(
+        _ method: String, _ path: String, body: Data? = nil
+    ) async throws(APIClient.Failure) -> Data {
+        guard let token = session?.token else { throw .refused(status: 401) }
         do {
-            _ = try await api.send("GET", "sessions/current", token: token)
-        } catch .refused(status: 401) where session?.token == token {
-            replaceSession(with: nil)
-        } catch {}
+            return try await api.send(method, path, body: body, token: token)
+        } catch {
+            if case .refused(status: 401) = error, session?.token == token {
+                replaceSession(with: nil)
+            }
+            throw error
+        }
     }
 
     private var account: Account? {
