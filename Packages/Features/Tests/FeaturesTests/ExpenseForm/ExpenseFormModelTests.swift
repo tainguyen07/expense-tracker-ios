@@ -1,0 +1,138 @@
+import Domain
+import Synchronization
+import Testing
+
+@testable import Features
+
+@MainActor
+struct ExpenseFormModelTests {
+    private func model(
+        _ expenses: StubExpenses = StubExpenses(), today: @escaping () -> CalendarDay = { .tuesday }
+    ) -> ExpenseFormModel {
+        ExpenseFormModel(expenses: expenses, currentDay: today)
+    }
+
+    private func filledModel(_ expenses: StubExpenses) -> ExpenseFormModel {
+        let model = model(expenses)
+        model.draft.title = " Lunch "
+        model.draft.amount = Money(minorUnits: 85_000)
+        model.draft.category = .health
+        model.draft.day = .monday
+        model.draft.location = "District 1"
+        model.draft.notes = "With Linh"
+        return model
+    }
+
+    @Test func savesWhatWasTyped() async throws {
+        let expenses = StubExpenses()
+
+        #expect(await filledModel(expenses).save())
+
+        let saved = try #require(expenses.saved.first)
+        #expect(saved.title == "Lunch")
+        #expect(saved.amount == Money(minorUnits: 85_000))
+        #expect(saved.category == .health)
+        #expect(saved.day == .monday)
+        #expect(saved.location == "District 1")
+        #expect(saved.notes == "With Linh")
+    }
+
+    @Test func startsWithTodayAndNoChanges() {
+        let model = model()
+
+        #expect(model.draft.day == .tuesday)
+        #expect(!model.hasChanges)
+
+        model.draft.title = "L"
+        #expect(model.hasChanges)
+    }
+
+    @Test func aFormLeftOpenOvernightKeepsItsDayAndKnowsTheNewOne() {
+        var today = CalendarDay.monday
+        let model = model { today }
+
+        today = .tuesday
+
+        #expect(model.today == .tuesday)
+        #expect(model.draft.day == .monday)
+        #expect(!model.hasChanges)
+    }
+
+    @Test func showsEveryProblemAtOnceAndSendsNothing() async {
+        let expenses = StubExpenses()
+        let model = model(expenses)
+
+        #expect(await !model.save())
+
+        #expect(model.problems == [.titleMissing, .amountMissing])
+        #expect(expenses.saved.isEmpty)
+    }
+
+    @Test func clearsOnlyTheProblemOfTheFieldThatChanged() async {
+        let model = model()
+        model.draft.location = String(repeating: "a", count: 101)
+        model.draft.notes = String(repeating: "a", count: 1_001)
+        await _ = model.save()
+        #expect(model.problems == [.titleMissing, .amountMissing, .locationTooLong, .notesTooLong])
+
+        model.draft.title = "Lunch"
+        #expect(model.problems == [.amountMissing, .locationTooLong, .notesTooLong])
+        model.draft.amount = Money(minorUnits: 1)
+        #expect(model.problems == [.locationTooLong, .notesTooLong])
+        model.draft.location = ""
+        #expect(model.problems == [.notesTooLong])
+        model.draft.notes = ""
+        #expect(model.problems == [])
+    }
+
+    @Test func tryingAgainSendsTheSameExpense() async {
+        let isOffline = Mutex(true)
+        let expenses = StubExpenses { () throws(ExpenseError) in
+            if isOffline.withLock({ $0 }) { throw .serverUnreachable }
+            return .stub()
+        }
+        let model = filledModel(expenses)
+
+        #expect(await !model.save())
+        #expect(model.failure == .serverUnreachable)
+        #expect(model.draft.title == " Lunch ")
+
+        isOffline.withLock { $0 = false }
+        #expect(await model.save())
+        #expect(model.failure == nil)
+        #expect(expenses.saved.count == 2)
+        #expect(expenses.saved.first == expenses.saved.last)
+    }
+
+    @Test func aProblemReplacesTheFailureOfTheLastTry() async {
+        let model = filledModel(StubExpenses { () throws(ExpenseError) in throw .serverUnreachable })
+        await _ = model.save()
+
+        model.draft.title = ""
+        await _ = model.save()
+
+        #expect(model.problems == .titleMissing)
+        #expect(model.failure == nil)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func sendsOneRequestWhenSaveIsTappedTwice() async {
+        let (answered, answer) = AsyncStream.makeStream(of: Void.self)
+        let (arrived, arrive) = AsyncStream.makeStream(of: Void.self)
+        let expenses = StubExpenses {
+            arrive.finish()
+            for await _ in answered {}
+            return .stub()
+        }
+        let model = filledModel(expenses)
+
+        async let first = model.save()
+        for await _ in arrived {}
+        #expect(model.isSaving)
+        #expect(await !model.save())
+        answer.finish()
+
+        #expect(await first)
+        #expect(expenses.saved.count == 1)
+        #expect(!model.isSaving)
+    }
+}
