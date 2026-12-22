@@ -40,6 +40,18 @@ struct RegistrationTests {
         }
     }
 
+    @Test func createsNoAccountWhenTheSessionCannotStart() async throws {
+        try await withServer { app in
+            try await app.db.schema(UserSession.schema).delete()
+
+            let response = try await app.post(
+                "accounts", email: "minh@example.com", password: "correct horse")
+
+            #expect(response.status == .internalServerError)
+            #expect(try await User.query(on: app.db).count() == 0)
+        }
+    }
+
     @Test(arguments: [
         ("not an email", "correct horse"),
         ("minh@example.com", "short"),
