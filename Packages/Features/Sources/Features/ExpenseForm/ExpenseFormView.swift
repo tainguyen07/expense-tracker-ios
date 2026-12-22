@@ -16,17 +16,19 @@ struct ExpenseFormView: View {
     @State private var isDiscarding = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.verticalSizeClass) private var height
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
             ScrollViewReader { scroll in
                 amountLayout {
-                    AmountField(amount: $model.draft.amount, problem: model.problems.amount)
-                        .focused($focus, equals: .amount)
-                        .padding(.horizontal)
-                        .containerRelativeFrame(.horizontal) { width, _ in
-                            isLandscapePhone ? width * 0.4 : width
-                        }
+                    if !typeSize.isAccessibilitySize {
+                        amountField
+                            .padding(.horizontal)
+                            .containerRelativeFrame(.horizontal) { width, _ in
+                                isLandscapePhone ? width * 0.4 : width
+                            }
+                    }
                     Form {
                         if let failure = model.failure {
                             Section {
@@ -36,6 +38,9 @@ struct ExpenseFormView: View {
                                 .listRowInsets(EdgeInsets())
                                 .id(Self.failureID)
                             }
+                        }
+                        if typeSize.isAccessibilitySize {
+                            Section { amountField.id(Field.amount) }
                         }
                         Section {
                             textRow("Title", problem: model.problems.title, field: .title) {
@@ -51,6 +56,9 @@ struct ExpenseFormView: View {
                 .background(Color(.systemGroupedBackground))
                 .onChange(of: model.draft.notes) {
                     if focus == .notes { scroll.scrollTo(Field.notes, anchor: .bottom) }
+                }
+                .onChange(of: model.problems) { _, problems in
+                    if let field = problems.firstField { scroll.scrollTo(field) }
                 }
                 .onChange(of: model.failure) { _, failure in
                     if failure != nil { withAnimation { scroll.scrollTo(Self.failureID, anchor: .top) } }
@@ -81,6 +89,11 @@ struct ExpenseFormView: View {
         .onAppear {
             if !model.isEditing { focus = .amount }
         }
+    }
+
+    private var amountField: some View {
+        AmountField(amount: $model.draft.amount, problem: model.problems.amount)
+            .focused($focus, equals: .amount)
     }
 
     private var isLandscapePhone: Bool { height == .compact }
@@ -170,10 +183,10 @@ struct ExpenseFormView: View {
         @ViewBuilder content: () -> some View
     ) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
+            AdaptiveStack(alignment: .firstTextBaseline) {
                 Text(label).accessibilityHidden(true)
                 content()
-                    .multilineTextAlignment(.trailing)
+                    .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
                     .accessibilityLabel(label)
                     .focused($focus, equals: field)
             }
@@ -182,6 +195,7 @@ struct ExpenseFormView: View {
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         .contentShape(.rect)
         .onTapGesture { focus = field }
+        .id(field)
     }
 
     private func save() {

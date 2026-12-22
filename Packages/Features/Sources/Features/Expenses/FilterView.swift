@@ -36,7 +36,7 @@ struct FilterView: View {
                     .listRowBackground(Color.clear)
                 }
             }
-            .safeAreaInset(edge: .bottom) { showButton }
+            .safeAreaInset(edge: .bottom) { showButton.dynamicTypeSize(...DynamicTypeSize.accessibility1) }
             .navigationTitle("Filter & Sort")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

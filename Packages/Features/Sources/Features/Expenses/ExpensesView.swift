@@ -7,6 +7,7 @@ struct ExpensesView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private let account: Account
     private let signOut: () async -> Void
@@ -72,7 +73,7 @@ struct ExpensesView: View {
 
     private var placement: ExpenseListView.Placement {
         if width == .regular { return .besideDetail }
-        return height == .compact ? .landscapePhone : .wholeScreen
+        return height == .compact && !typeSize.isAccessibilitySize ? .landscapePhone : .wholeScreen
     }
 
     private var failureTitle: LocalizedStringKey {

@@ -8,14 +8,14 @@ struct RetryNotice: View {
     @State private var isRetrying = false
 
     var body: some View {
-        HStack(spacing: 12) {
+        AdaptiveStack(spacing: 12) {
             Image(systemName: failure.symbol)
                 .accessibilityHidden(true)
             VStack(alignment: .leading) {
                 Text(failure.message)
                 Text(detail)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Button("Retry") {
                 Task {
                     isRetrying = true

@@ -10,6 +10,7 @@ struct ExpenseListView: View {
     @Bindable var model: ExpensesModel
     let categories: CategoriesModel
     let load: () async -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 0) {
@@ -44,13 +45,17 @@ struct ExpenseListView: View {
         if let list = model.list {
             expenses(list)
         } else if let failure = model.failure {
-            ContentUnavailableView {
-                Label("Can’t load your expenses", systemImage: failure.symbol)
-            } description: {
-                Text(failure.message)
-            } actions: {
-                Button("Try Again", action: reload).buttonStyle(.bordered)
+            ScrollView {
+                ContentUnavailableView {
+                    Label("Can’t load your expenses", systemImage: failure.symbol)
+                } description: {
+                    Text(failure.message)
+                } actions: {
+                    Button("Try Again", action: reload).buttonStyle(.bordered)
+                }
             }
+            .defaultScrollAnchor(.center, for: .alignment)
+            .scrollBounceBehavior(.basedOnSize)
         } else {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -82,6 +87,9 @@ struct ExpenseListView: View {
                 }
             }
             if placement != .landscapePhone { summary(of: list) }
+            if isEmpty(list), typeSize.isAccessibilitySize {
+                emptyState.listRowBackground(Color.clear)
+            }
             if model.shownFilter.order.isByAmount, !list.expenses.isEmpty {
                 Section {
                     ForEach(list.expenses) { expense in
@@ -106,7 +114,7 @@ struct ExpenseListView: View {
         .groupedStyle()
         .refreshable { await load() }
         .overlay {
-            if list.expenses.isEmpty && list.next == nil { emptyState }
+            if isEmpty(list), !typeSize.isAccessibilitySize { emptyState }
         }
         .animation(.default, value: list)
     }
@@ -162,7 +170,7 @@ struct ExpenseListView: View {
     }
 
     private func header(of day: ExpensesModel.Day) -> some View {
-        HStack {
+        AdaptiveStack {
             Text(day.day.title(today: model.today)).frame(maxWidth: .infinity, alignment: .leading)
             if let total = day.total { Text(total.text).monospacedDigit() }
         }
@@ -180,13 +188,17 @@ struct ExpenseListView: View {
     }
 
     private var orderHeader: some View {
-        HStack {
+        AdaptiveStack {
             Text(model.shownFilter.order.title).frame(maxWidth: .infinity, alignment: .leading)
             Button("Reset") { model.filter.order = .newestFirst }
                 .foregroundStyle(Color.accentColor)
         }
         .font(.subheadline.weight(.semibold))
         .textCase(nil)
+    }
+
+    private func isEmpty(_ list: ExpenseList) -> Bool {
+        list.expenses.isEmpty && list.next == nil
     }
 
     private var emptyState: some View {
