@@ -1,0 +1,43 @@
+import APIContract
+import Domain
+import Foundation
+import VaporTesting
+
+struct Client {
+    let app: Application
+    let token: String
+
+    func send(
+        _ method: HTTPMethod, _ path: String, _ prepare: (inout TestingHTTPRequest) throws -> Void = { _ in }
+    ) async throws -> TestingHTTPResponse {
+        try await app.testing().sendRequest(method, path) { request in
+            request.headers.bearerAuthorization = BearerAuthorization(token: token)
+            try prepare(&request)
+        }
+    }
+
+    func save(_ id: UUID, _ expense: SaveExpenseRequest) async throws -> TestingHTTPResponse {
+        try await send(.PUT, "expenses/\(id)") { try $0.content.encode(expense) }
+    }
+
+    func list() async throws -> ExpenseListResponse {
+        try await send(.GET, "expenses").content.decode(ExpenseListResponse.self)
+    }
+}
+
+extension Application {
+    func signUp(_ email: String) async throws -> Client {
+        let response = try await post("accounts", email: email, password: "correct horse")
+        return Client(app: self, token: try response.content.decode(SessionResponse.self).token)
+    }
+}
+
+extension SaveExpenseRequest {
+    static func stub(
+        title: String = "Lunch", amount: Int = 85_000, categoryID: UUID = ExpenseCategory.food.id,
+        day: String = "2026-12-22", location: String = "", notes: String = ""
+    ) -> SaveExpenseRequest {
+        SaveExpenseRequest(
+            title: title, amount: amount, categoryID: categoryID, day: day, location: location, notes: notes)
+    }
+}
