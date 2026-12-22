@@ -21,6 +21,8 @@ struct ExpenseRow: View {
                 .monospacedDigit()
                 .layoutPriority(1)
         }
+        // On iPad a selected row turns its text white, which is unreadable on our pale tint.
+        .foregroundStyle(Color(uiColor: .label), Color(uiColor: .secondaryLabel))
         .accessibilityElement(children: .combine)
     }
 }

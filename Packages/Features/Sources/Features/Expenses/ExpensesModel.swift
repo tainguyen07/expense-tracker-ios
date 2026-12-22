@@ -38,6 +38,7 @@ final class ExpensesModel {
     private(set) var moreFailure: ExpenseError?
     private(set) var today: CalendarDay
     private(set) var deleted: Expense?
+    private(set) var opened: Expense?
     var failedChange: FailedChange?
     var form: ExpenseFormModel?
     var isShowingAccount = false
@@ -47,7 +48,6 @@ final class ExpensesModel {
     private let places: any PlaceFinder
     private let currentDay: () -> CalendarDay
     private var loaded: Loaded?
-    private var lastSaved: Expense?
     private var beingDeleted: Set<Expense.ID> = []
     private var deletes = 0
     private var undoableDelete = 0
@@ -98,9 +98,12 @@ final class ExpensesModel {
             .sorted { isOldestFirst ? $0.day < $1.day : $0.day > $1.day }
     }
 
-    /// Also finds the expense that was saved last when it is no longer in the list.
-    func expense(_ id: Expense.ID) -> Expense? {
-        list?.expenses.first { $0.id == id } ?? (lastSaved?.id == id ? lastSaved : nil)
+    var openedID: Expense.ID? {
+        get { opened?.id }
+        set {
+            guard newValue != opened?.id else { return }
+            opened = list?.expenses.first { $0.id == newValue }
+        }
     }
 
     func newExpense() -> ExpenseFormModel {
@@ -124,6 +127,11 @@ final class ExpensesModel {
             let list = try await expenses.list(query, after: nil, limit: limit)
             guard load == latestLoad else { return }
             loaded = Loaded(list: list, filter: filter, query: query)
+            if let current = list.expenses.first(where: { $0.id == openedID }) {
+                opened = current
+            } else if let opened, list.next == nil, query.matches(opened) {
+                self.opened = nil
+            }
             failure = nil
             moreFailure = nil
         } catch {
@@ -154,13 +162,14 @@ final class ExpensesModel {
 
     func show(_ saved: Expense, isNew: Bool) {
         latestLoad += 1
-        lastSaved = saved
+        if saved.id == openedID { opened = saved }
         if isNew { filter.widen(toShow: saved, today: today) }
         if let list = loaded?.list { loaded?.list = list.replacing(saved) }
     }
 
     func delete(_ expense: Expense) async {
         guard beingDeleted.insert(expense.id).inserted else { return }
+        if expense.id == openedID { opened = nil }
         deletes += 1
         let delete = deletes
         do {

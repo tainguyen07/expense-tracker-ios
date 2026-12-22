@@ -138,6 +138,7 @@ struct FilterExpensesTests {
     @Test func editingAnExpenseThatHasLeftTheListKeepsTheFilterAndShowsTheLastVersion() async throws {
         let server = FakeServer(lunch, taxi)
         let model = await loadedModel(server)
+        model.openedID = lunch.id
         for title in ["Old lunch", "Older lunch"] {
             let edited = try Expense.stub(title, 85_000, id: lunch.id, on: oldCinema.day)
             server.expenses = [taxi, edited]
@@ -146,7 +147,7 @@ struct FilterExpensesTests {
             await model.load()
 
             #expect(model.list == .stub(taxi))
-            #expect(model.expense(lunch.id) == edited)
+            #expect(model.opened == edited)
         }
         #expect(model.filter == ExpenseFilter())
     }

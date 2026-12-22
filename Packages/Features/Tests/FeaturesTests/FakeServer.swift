@@ -20,8 +20,7 @@ final class FakeServer: ExpenseRepository {
 
         func page(_ query: ExpenseQuery, after page: String?, limit: Int) -> ExpenseList {
             func matches(_ expense: Expense) -> Bool {
-                !hidden.contains(expense.id) && query.days?.contains(expense.day) != false
-                    && (query.categories.isEmpty || query.categories.contains(expense.category.id))
+                !hidden.contains(expense.id) && query.matches(expense)
             }
             let matching = expenses.filter(matches)
             let start = expenses.firstIndex { $0.id.uuidString == page }.map { $0 + 1 } ?? 0

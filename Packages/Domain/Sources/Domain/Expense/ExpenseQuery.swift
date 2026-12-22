@@ -13,6 +13,11 @@ public struct ExpenseQuery: Hashable, Sendable {
         self.categories = categories
         self.order = order
     }
+
+    public func matches(_ expense: Expense) -> Bool {
+        days?.contains(expense.day) != false
+            && (categories.isEmpty || categories.contains(expense.category.id))
+    }
 }
 
 public enum ExpenseOrder: String, CaseIterable, Sendable {
