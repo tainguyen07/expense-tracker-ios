@@ -44,7 +44,7 @@ check_app() {
     xcrun simctl bootstatus "$simulator" -b
     xcodebuild_strict test -project ExpenseTracker.xcodeproj -scheme ExpenseTracker \
         -destination "platform=iOS Simulator,id=$simulator" -derivedDataPath .build/app \
-        -only-testing:ExpenseTrackerTests
+        -only-testing:ExpenseTrackerTests -only-testing:FeaturesTests
 }
 
 check_server() {
