@@ -23,4 +23,4 @@ Then open `ExpenseTracker.xcodeproj`, choose a simulator and press Run.
 scripts/check.sh
 ```
 
-This lints the code, builds the app and runs the tests. CI runs the same script.
+This lints the code, builds every layer on its own, builds the app and runs the tests. CI runs the same script.

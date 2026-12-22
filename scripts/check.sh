@@ -13,8 +13,19 @@ check_lint() {
     git ls-files -co --exclude-standard '*.swift' | xargs swift format lint --strict --parallel
 }
 
+# Swift lets any target import SwiftUI or use URLSession, so the compiler cannot keep Domain pure.
+check_purity() {
+    ! grep -rnE '^ *(@[a-zA-Z]+ +)?import +|URLSession|UserDefaults' Packages/Domain/Sources |
+        grep -vE ':import Foundation$' | sed 's/^/error: not allowed in Domain: /' | grep .
+}
+
 check_domain() {
     swift test --package-path Packages/Domain
+}
+
+# Built outside the app, where a module missing from Package.swift cannot be found.
+check_features() {
+    (cd Packages/Features && build_for_simulator -scheme Features -derivedDataPath ../../.build/features)
 }
 
 check_app() {
@@ -25,7 +36,7 @@ check_server() {
     swift test --package-path Server
 }
 
-[ $# -gt 0 ] || set -- lint domain app server
+[ $# -gt 0 ] || set -- lint purity domain features app server
 
 pids=()
 for name in "$@"; do

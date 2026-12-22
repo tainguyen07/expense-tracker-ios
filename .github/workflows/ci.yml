@@ -22,7 +22,7 @@ jobs:
       matrix:
         include:
           - name: Packages
-            checks: lint domain
+            checks: lint purity domain features
           - name: App
             checks: app
           - name: Server
