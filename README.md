@@ -4,7 +4,7 @@ An iPhone and iPad app for recording personal expenses, with a small Swift serve
 
 [![Sign-up, the expense list, one expense, and filters on iPhone](docs/screenshots/overview-iphone.png)](docs/demo.mp4)
 
-[Watch the demo](docs/demo.mp4) (97 seconds, sped up). There are more pictures in [docs/screenshots](docs/screenshots).
+[Watch the demo](docs/demo.mp4) (101 seconds, sped up). There are more pictures in [docs/screenshots](docs/screenshots).
 
 ## What it does
 
