@@ -34,7 +34,7 @@ struct ExpensesView: View {
                 .background(Color(.systemGroupedBackground))
                 .navigationTitle("Expenses")
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { accountMenu }
+                    ToolbarItem(placement: .topBarLeading) { accountButton }
                     ToolbarItem(placement: .topBarTrailing) { addButton }
                 }
                 .navigationDestination(for: Expense.self) { expense in
@@ -46,6 +46,9 @@ struct ExpensesView: View {
         }
         .sheet(item: $model.form, onDismiss: reload) { form in
             ExpenseFormView(model: form, onSave: model.show)
+        }
+        .sheet(isPresented: $model.isShowingAccount, onDismiss: reload) {
+            AccountView(account: account, signOut: signOut)
         }
         .alert(
             failureTitle, isPresented: isShowingFailure, presenting: model.failureToShow
@@ -176,14 +179,8 @@ struct ExpensesView: View {
         AddButton(label: "Add Expense", add: add).disabled(model.list == nil)
     }
 
-    private var accountMenu: some View {
-        Menu("Account", systemImage: "person") {
-            Section(account.email.rawValue) {
-                Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                    Task { await signOut() }
-                }
-            }
-        }
+    private var accountButton: some View {
+        Button("Account", systemImage: "person") { model.isShowingAccount = true }
     }
 
     private func add() {
