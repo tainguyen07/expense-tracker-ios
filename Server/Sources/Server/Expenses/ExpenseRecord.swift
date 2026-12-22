@@ -1,0 +1,99 @@
+import APIContract
+import Domain
+import Fluent
+import FluentSQLiteDriver
+import Vapor
+
+final class ExpenseRecord: Model, @unchecked Sendable {
+    static let schema = "expenses"
+
+    // The app creates the ID, so only the pair with the user is unique.
+    final class Key: Fields, Hashable, @unchecked Sendable {
+        @Parent(key: "user_id") var user: User
+        @Field(key: "id") var expenseID: UUID
+
+        init() {}
+
+        init(userID: User.IDValue, expenseID: UUID) {
+            $user.id = userID
+            self.expenseID = expenseID
+        }
+
+        static func == (lhs: Key, rhs: Key) -> Bool {
+            lhs.$user.id == rhs.$user.id && lhs.expenseID == rhs.expenseID
+        }
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine($user.id)
+            hasher.combine(expenseID)
+        }
+    }
+
+    @CompositeID var id: Key?
+    @Field(key: "title") var title: String
+    @Field(key: "amount") var amount: Int
+    @Parent(key: "category_id") var category: CategoryRecord
+    @Field(key: "day") var day: String
+    @Field(key: "location") var location: String
+    @Field(key: "notes") var notes: String
+    @Field(key: "created_at") var createdAt: Date
+
+    init() {}
+
+    init(_ expense: Expense, userID: User.IDValue) {
+        id = Key(userID: userID, expenseID: expense.id)
+        title = expense.title
+        amount = expense.amount.minorUnits
+        $category.id = expense.category.id
+        day = expense.day.description
+        location = expense.location
+        notes = expense.notes
+        createdAt = Date()
+    }
+
+    func createOrReplace(on database: any Database) async throws {
+        guard let database = database as? any SQLDatabase else {
+            throw Abort(.internalServerError, reason: "Expenses need an SQL database.")
+        }
+        try await database.insert(into: Self.schema)
+            .fluentModel(self)
+            .onConflict(with: ["user_id", "id"]) { update in
+                ["title", "amount", "category_id", "day", "location", "notes"]
+                    .reduce(update) { $0.set(excludedValueOf: $1) }
+            }
+            .run()
+    }
+
+    func response() throws -> ExpenseResponse {
+        ExpenseResponse(
+            id: try requireID().expenseID,
+            title: title,
+            amount: amount,
+            category: try category.response(),
+            day: day,
+            location: location,
+            notes: notes
+        )
+    }
+}
+
+struct CreateExpenses: AsyncMigration {
+    func prepare(on database: any Database) async throws {
+        try await database.schema(ExpenseRecord.schema)
+            .field("user_id", .uuid, .required, .references(User.schema, .id, onDelete: .cascade))
+            .field("id", .uuid, .required)
+            .field("title", .string, .required)
+            .field("amount", .int64, .required)
+            .field("category_id", .uuid, .required, .references(CategoryRecord.schema, .id))
+            .field("day", .string, .required)
+            .field("location", .string, .required)
+            .field("notes", .string, .required)
+            .field("created_at", .datetime, .required)
+            .compositeIdentifier(over: "user_id", "id")
+            .create()
+    }
+
+    func revert(on database: any Database) async throws {
+        try await database.schema(ExpenseRecord.schema).delete()
+    }
+}

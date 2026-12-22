@@ -24,9 +24,7 @@ struct FormField<Content: View>: View {
                 .contentShape(.rect)
                 .onTapGesture(perform: select)
             if let problem {
-                Label(problem, systemImage: "exclamationmark.circle")
-                    .font(.footnote)
-                    .foregroundStyle(Color(.failure))
+                ProblemLabel(problem)
             }
         }
     }

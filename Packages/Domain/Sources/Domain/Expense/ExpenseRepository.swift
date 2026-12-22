@@ -1,0 +1,24 @@
+public protocol ExpenseRepository: Sendable {
+    /// Latest day first. Within a day, the latest entry first.
+    func list() async throws(ExpenseError) -> ExpenseList
+
+    /// Saving an expense whose ID is already known replaces it, so a failed save is safe to repeat.
+    func save(_ expense: Expense) async throws(ExpenseError)
+}
+
+public struct ExpenseList: Equatable, Sendable {
+    public let expenses: [Expense]
+    public let total: Money
+    public let count: Int
+
+    public init(expenses: [Expense], total: Money, count: Int) {
+        self.expenses = expenses
+        self.total = total
+        self.count = count
+    }
+}
+
+public enum ExpenseError: Error {
+    case serverUnreachable
+    case unexpectedResponse
+}
