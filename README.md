@@ -2,7 +2,7 @@
 
 An iPhone and iPad app for recording personal expenses, with a small Swift server that runs on your Mac.
 
-![Sign up, input errors, an email already in use, no connection and a session that ended, on iPhone](docs/screenshots/authentication-iphone.png)
+![The expense list, a filled form, input errors, a save without a connection and a list that may be out of date, on iPhone](docs/screenshots/expenses-iphone.png)
 
 ## Requirements
 
