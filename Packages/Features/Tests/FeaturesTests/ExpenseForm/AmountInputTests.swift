@@ -17,7 +17,8 @@ struct AmountInputTests {
         ("|", "1.250.000,00 ₫", "1.250.000|"),
         ("|", "1,250,000.5", "1.250.000|"),
         ("999.999.999.999|", "1", "999.999.999.999|"),
-        ("99.999.999.999|", "123", "999.999.999.991|"),
+        ("99.999.999.999|", "123", "99.999.999.999|"),
+        ("|", "1234567890123", "|"),
     ])
     func typingGroupsTheDigits(before: String, typed: String, after: String) {
         #expect(change(before, typing: typed) == after)
@@ -45,6 +46,10 @@ struct AmountInputTests {
 
     @Test func deletingASelectionRemovesOnlyItsDigits() {
         #expect(change("1.250.000|", deleting: 4) == "1.250|")
+    }
+
+    @Test func aNumberThatDoesNotFitLeavesTheSelectionAlone() {
+        #expect(change("99.999|", deleting: 3, typing: "12345678901234") == "99.999|")
     }
 
     private func change(_ before: String, typing typed: String) -> String {
