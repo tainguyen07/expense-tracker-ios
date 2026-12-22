@@ -33,6 +33,8 @@ final class ExpensesModel {
     private let currentDay: () -> CalendarDay
     private var loaded: ExpenseList?
     private var beingDeleted: Set<Expense.ID> = []
+    private var deletes = 0
+    private var undoableDelete = 0
     private var latestLoad = 0
 
     init(
@@ -91,11 +93,16 @@ final class ExpensesModel {
 
     func delete(_ expense: Expense) async {
         guard beingDeleted.insert(expense.id).inserted else { return }
+        deletes += 1
+        let delete = deletes
         do {
             try await expenses.delete(expense.id)
             loaded = loaded?.removing([expense.id])
             beingDeleted.remove(expense.id)
-            deleted = expense
+            if deleted == nil || delete > undoableDelete {
+                deleted = expense
+                undoableDelete = delete
+            }
             await load()
         } catch {
             beingDeleted.remove(expense.id)
@@ -114,7 +121,7 @@ final class ExpensesModel {
             try await expenses.save(expense)
             await load()
         } catch {
-            deleted = expense
+            if deleted == nil { deleted = expense }
             failedChange = .undo(expense, error)
         }
     }

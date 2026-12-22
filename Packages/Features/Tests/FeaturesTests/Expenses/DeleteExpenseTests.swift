@@ -121,6 +121,67 @@ struct DeleteExpenseTests {
         #expect(model.list == .stub(taxi, cinema))
     }
 
+    @Test(.timeLimit(.minutes(1))) func aSlowOldDeleteDoesNotTakeOverUndo() async {
+        let server = FakeServer(lunch, taxi, cinema)
+        let model = await loadedModel(server)
+        let (released, release) = AsyncStream.makeStream(of: Void.self)
+        let (arrived, arrive) = AsyncStream.makeStream(of: Void.self)
+        server.beforeDelete = {
+            arrive.finish()
+            for await _ in released {}
+        }
+
+        async let slow: Void = model.delete(lunch)
+        for await _ in arrived {}
+        server.beforeDelete = {}
+        await model.delete(taxi)
+        release.finish()
+        await slow
+
+        #expect(model.list == .stub(cinema))
+        #expect(model.deleted == taxi)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aSlowUndoThatFailsDoesNotTakeOverUndo() async {
+        let server = FakeServer(lunch, taxi, cinema)
+        let model = await loadedModel(server)
+        await model.delete(lunch)
+        let (released, release) = AsyncStream.makeStream(of: Void.self)
+        let (arrived, arrive) = AsyncStream.makeStream(of: Void.self)
+        server.beforeSave = {
+            arrive.finish()
+            for await _ in released {}
+        }
+
+        async let undo: Void = model.undoDelete()
+        for await _ in arrived {}
+        await model.delete(taxi)
+        server.failure = .serverUnreachable
+        release.finish()
+        await undo
+
+        #expect(model.failedChange == .undo(lunch, .serverUnreachable))
+        #expect(model.deleted == taxi)
+    }
+
+    @Test func aDeleteWhoseAnswerWasLostIsHarmlessToRepeat() async throws {
+        let server = FakeServer(lunch, taxi)
+        let model = await loadedModel(server)
+        server.losesTheNextAnswer = true
+        await model.delete(taxi)
+        let failed = try #require(model.failedChange)
+
+        await model.load()
+        #expect(model.list == .stub(lunch))
+
+        await model.retry(failed)
+        #expect(model.list == .stub(lunch))
+        #expect(model.deleted == taxi)
+
+        await model.undoDelete()
+        #expect(model.list == .stub(lunch, taxi))
+    }
+
     @Test func deletingTheLastExpenseLeavesAnEmptyList() async {
         let model = await loadedModel(FakeServer(lunch))
 
@@ -136,7 +197,9 @@ private final class FakeServer: ExpenseRepository {
         var expenses: [Expense]
         var hidden: Set<Expense.ID> = []
         var failure: ExpenseError?
+        var losesTheNextAnswer = false
         var beforeDelete: @Sendable () async -> Void = {}
+        var beforeSave: @Sendable () async -> Void = {}
     }
 
     private let state: Mutex<State>
@@ -155,6 +218,16 @@ private final class FakeServer: ExpenseRepository {
         set { state.withLock { $0.beforeDelete = newValue } }
     }
 
+    var beforeSave: @Sendable () async -> Void {
+        get { state.withLock { $0.beforeSave } }
+        set { state.withLock { $0.beforeSave = newValue } }
+    }
+
+    var losesTheNextAnswer: Bool {
+        get { state.withLock { $0.losesTheNextAnswer } }
+        set { state.withLock { $0.losesTheNextAnswer = newValue } }
+    }
+
     func list() async throws(ExpenseError) -> ExpenseList {
         if let failure { throw failure }
         let visible = state.withLock { state in
@@ -165,13 +238,21 @@ private final class FakeServer: ExpenseRepository {
     }
 
     func save(_ expense: Expense) async throws(ExpenseError) {
+        await beforeSave()
         if let failure { throw failure }
-        state.withLock { _ = $0.hidden.remove(expense.id) }
+        state.withLock { state in
+            state.hidden.remove(expense.id)
+            state.expenses = state.expenses.map { $0.id == expense.id ? expense : $0 }
+        }
     }
 
     func delete(_ id: Expense.ID) async throws(ExpenseError) {
         await beforeDelete()
         if let failure { throw failure }
         state.withLock { _ = $0.hidden.insert(id) }
+        if losesTheNextAnswer {
+            losesTheNextAnswer = false
+            throw .serverUnreachable
+        }
     }
 }

@@ -24,6 +24,14 @@ struct ExpensesView: View {
     var body: some View {
         NavigationStack {
             content
+                .safeAreaInset(edge: .bottom) {
+                    if let expense = model.deleted, model.failedChange == nil {
+                        UndoBar(undo: undoDelete, expire: model.forgetDeleted)
+                            .id(expense.id)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .animation(.default, value: model.deleted)
                 .background(Color(.systemGroupedBackground))
                 .navigationTitle("Expenses")
                 .toolbar {
@@ -46,7 +54,7 @@ struct ExpensesView: View {
             Button("Try Again") {
                 Task { await model.retry(change) }
             }
-            Button("Cancel", role: .cancel) {}
+            Button("Cancel", role: .cancel, action: reload)
         } message: { change in
             Text(change.error.message)
         }
@@ -117,15 +125,7 @@ struct ExpensesView: View {
         .overlay {
             if list.expenses.isEmpty { emptyState }
         }
-        .safeAreaInset(edge: .bottom) {
-            if let expense = model.deleted, model.failedChange == nil {
-                UndoBar(undo: undoDelete, expire: model.forgetDeleted)
-                    .id(expense.id)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
         .animation(.default, value: list)
-        .animation(.default, value: model.deleted)
     }
 
     private func total(of list: ExpenseList) -> some View {
