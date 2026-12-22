@@ -9,6 +9,7 @@ struct ExpenseFormView: View {
     private static let failureID = "failure"
 
     @Bindable var model: ExpenseFormModel
+    let categories: CategoriesModel
     let onSave: (Expense) -> Void
     @FocusState private var focus: Field?
     @State private var isPickingDay = false
@@ -66,7 +67,9 @@ struct ExpenseFormView: View {
                         Button(discardAnswer, role: .destructive) { dismiss() }
                     }
                 }
-                ToolbarItem(placement: .confirmationAction) { saveButton }
+                ToolbarItem(placement: .confirmationAction) {
+                    SaveButton(isSaving: model.isSaving, save: save)
+                }
             }
         }
         .interactiveDismissDisabled(model.hasChanges)
@@ -83,22 +86,9 @@ struct ExpenseFormView: View {
         model.isEditing ? "Discard Changes" : "Discard Expense"
     }
 
-    private var saveButton: some View {
-        Button(action: save) {
-            Text("Save")
-                .fontWeight(.semibold)
-                .foregroundStyle(Color(.onAccent))
-                .opacity(model.isSaving ? 0 : 1)
-                .overlay { if model.isSaving { ProgressView() } }
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .disabled(model.isSaving)
-    }
-
     private var categoryRow: some View {
         NavigationLink {
-            CategoryPicker(selection: $model.draft.category)
+            CategoryPicker(selection: $model.draft.category, model: categories)
         } label: {
             LabeledContent("Category") {
                 HStack(spacing: 6) {

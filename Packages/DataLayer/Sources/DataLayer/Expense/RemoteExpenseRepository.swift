@@ -33,10 +33,8 @@ public struct RemoteExpenseRepository: ExpenseRepository {
     ) async throws(ExpenseError) -> Data {
         do {
             return try await accounts.sendSignedIn(method, path, body: body)
-        } catch .unreachable {
-            throw .serverUnreachable
         } catch {
-            throw .unexpectedResponse
+            throw ExpenseError(error)
         }
     }
 }

@@ -28,6 +28,7 @@ final class ExpensesModel {
     private(set) var deleted: Expense?
     var failedChange: FailedChange?
     var form: ExpenseFormModel?
+    var isShowingAccount = false
 
     private let expenses: any ExpenseRepository
     private let places: any PlaceFinder
@@ -52,9 +53,9 @@ final class ExpensesModel {
         loaded?.removing(beingDeleted)
     }
 
-    // An alert closes an open form, and what was typed in it is lost.
+    // An alert closes an open sheet, and what was typed in it is lost.
     var failureToShow: FailedChange? {
-        form == nil ? failedChange : nil
+        form == nil && !isShowingAccount ? failedChange : nil
     }
 
     var days: [Day] {

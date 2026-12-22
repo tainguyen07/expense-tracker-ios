@@ -25,14 +25,6 @@ extension Expense {
     }
 }
 
-extension ExpenseCategory {
-    fileprivate init?(_ response: CategoryResponse) {
-        guard let icon = Icon(rawValue: response.icon), let tint = Tint(rawValue: response.tint)
-        else { return nil }
-        self.init(id: response.id, name: response.name, icon: icon, tint: tint)
-    }
-}
-
 extension SaveExpenseRequest {
     init(_ expense: Expense) {
         self.init(
@@ -43,5 +35,14 @@ extension SaveExpenseRequest {
             location: expense.location,
             notes: expense.notes
         )
+    }
+}
+
+extension ExpenseError {
+    init(_ failure: APIClient.Failure) {
+        switch failure {
+        case .unreachable: self = .serverUnreachable
+        case .refused: self = .unexpectedResponse
+        }
     }
 }

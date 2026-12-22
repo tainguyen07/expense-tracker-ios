@@ -53,17 +53,27 @@ final class ExpenseRecord: Model, @unchecked Sendable {
         createdAt = Date()
     }
 
+    /// Puts the expense in Other when its category has just been deleted.
     func createOrReplace(on database: any Database) async throws {
-        guard let database = database as? any SQLDatabase else {
-            throw Abort(.internalServerError, reason: "Expenses need an SQL database.")
-        }
-        try await database.insert(into: Self.schema)
+        try await database.sql().insert(into: Self.schema)
             .fluentModel(self)
             .onConflict(with: ["user_id", "id"]) { update in
                 ["title", "amount", "category_id", "day", "location", "notes"]
                     .reduce(update) { $0.set(excludedValueOf: $1) }
                     .set("deleted_at", to: SQLLiteral.null)
             }
+            .run()
+        let key = try requireID()
+        try await database.sql().update(Self.schema)
+            .set("category_id", to: ExpenseCategory.other.id)
+            .where("user_id", .equal, key.$user.id)
+            .where("id", .equal, key.expenseID)
+            .where(
+                "category_id", .in,
+                SQLSubquery.select {
+                    $0.column("id").from(CategoryRecord.schema).where("deleted_at", .isNot, SQLLiteral.null)
+                }
+            )
             .run()
     }
 

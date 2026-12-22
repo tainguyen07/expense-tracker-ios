@@ -24,6 +24,18 @@ struct Client {
         try await send(.DELETE, "expenses/\(id)")
     }
 
+    func saveCategory(_ id: UUID, _ category: SaveCategoryRequest) async throws -> TestingHTTPResponse {
+        try await send(.PUT, "categories/\(id)") { try $0.content.encode(category) }
+    }
+
+    func deleteCategory(_ id: UUID) async throws -> TestingHTTPResponse {
+        try await send(.DELETE, "categories/\(id)")
+    }
+
+    func categories() async throws -> [CustomCategoryResponse] {
+        try await send(.GET, "categories").content.decode(CategoryListResponse.self).categories
+    }
+
     func list() async throws -> ExpenseListResponse {
         try await send(.GET, "expenses").content.decode(ExpenseListResponse.self)
     }
@@ -43,5 +55,13 @@ extension SaveExpenseRequest {
     ) -> SaveExpenseRequest {
         SaveExpenseRequest(
             title: title, amount: amount, categoryID: categoryID, day: day, location: location, notes: notes)
+    }
+}
+
+extension SaveCategoryRequest {
+    static func stub(
+        name: String = "Pets", icon: String = "paw", tint: String = "purple"
+    ) -> SaveCategoryRequest {
+        SaveCategoryRequest(name: name, icon: icon, tint: tint)
     }
 }
