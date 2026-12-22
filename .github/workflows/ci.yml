@@ -15,18 +15,21 @@ concurrency:
 jobs:
   check:
     name: ${{ matrix.name }}
-    runs-on: macos-26
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: Packages
-            checks: lint purity domain features
-          - name: App
-            checks: app
+            os: ubuntu-24.04
+            checks: lint purity domain
           - name: Server
+            os: ubuntu-24.04
             checks: server
+          - name: App
+            os: macos-26
+            checks: features app
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
