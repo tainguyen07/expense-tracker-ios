@@ -6,6 +6,7 @@ struct ExpensesView: View {
     @State private var categories: CategoriesModel
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
 
     private let account: Account
     private let signOut: () async -> Void
@@ -70,7 +71,8 @@ struct ExpensesView: View {
     }
 
     private var placement: ExpenseListView.Placement {
-        width == .regular ? .besideDetail : .wholeScreen
+        if width == .regular { return .besideDetail }
+        return height == .compact ? .landscapePhone : .wholeScreen
     }
 
     private var failureTitle: LocalizedStringKey {

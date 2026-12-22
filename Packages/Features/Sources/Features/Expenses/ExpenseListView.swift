@@ -3,7 +3,7 @@ import SwiftUI
 
 struct ExpenseListView: View {
     enum Placement {
-        case wholeScreen, besideDetail
+        case wholeScreen, landscapePhone, besideDetail
     }
 
     let placement: Placement
@@ -12,25 +12,32 @@ struct ExpenseListView: View {
     let load: () async -> Void
 
     var body: some View {
-        content
-            .safeAreaInset(edge: .bottom) {
-                if let expense = model.deleted, model.failedChange == nil {
-                    UndoBar(undo: undoDelete, expire: model.forgetDeleted)
-                        .id(expense.id)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
+        HStack(spacing: 0) {
+            if placement == .landscapePhone, let list = model.list {
+                List { summary(of: list) }
+                    .groupedStyle()
+                    .containerRelativeFrame(.horizontal) { width, _ in width * 0.4 }
             }
-            .animation(.default, value: model.deleted)
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle("Expenses")
-            .navigationBarTitleDisplayMode(placement == .besideDetail ? .inline : .automatic)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { accountButton }
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    filterButton
-                    addButton
-                }
+            content
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let expense = model.deleted, model.failedChange == nil {
+                UndoBar(undo: undoDelete, expire: model.forgetDeleted)
+                    .id(expense.id)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+        }
+        .animation(.default, value: model.deleted)
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle("Expenses")
+        .navigationBarTitleDisplayMode(placement == .besideDetail ? .inline : .automatic)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { accountButton }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                filterButton
+                addButton
+            }
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -74,7 +81,7 @@ struct ExpenseListView: View {
                         failure: failure.error, detail: failure.detail, retry: categories.retry)
                 }
             }
-            summary(of: list)
+            if placement != .landscapePhone { summary(of: list) }
             if model.shownFilter.order.isByAmount, !list.expenses.isEmpty {
                 Section {
                     ForEach(list.expenses) { expense in

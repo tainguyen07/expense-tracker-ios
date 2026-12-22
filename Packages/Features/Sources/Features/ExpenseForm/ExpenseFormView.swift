@@ -15,35 +15,40 @@ struct ExpenseFormView: View {
     @State private var isPickingDay = false
     @State private var isDiscarding = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var height
 
     var body: some View {
         NavigationStack {
             ScrollViewReader { scroll in
-                Form {
-                    if let failure = model.failure {
-                        Section {
-                            FailureBanner(message: "\(failure.message) Your changes are still here.") {
-                                Button("Try Again", action: save)
+                amountLayout {
+                    AmountField(amount: $model.draft.amount, problem: model.problems.amount)
+                        .focused($focus, equals: .amount)
+                        .padding(.horizontal)
+                        .containerRelativeFrame(.horizontal) { width, _ in
+                            isLandscapePhone ? width * 0.4 : width
+                        }
+                    Form {
+                        if let failure = model.failure {
+                            Section {
+                                FailureBanner(message: "\(failure.message) Your changes are still here.") {
+                                    Button("Try Again", action: save)
+                                }
+                                .listRowInsets(EdgeInsets())
+                                .id(Self.failureID)
                             }
-                            .listRowInsets(EdgeInsets())
-                            .id(Self.failureID)
                         }
-                    }
-                    Section {
-                        AmountField(amount: $model.draft.amount, problem: model.problems.amount)
-                            .focused($focus, equals: .amount)
-                            .listRowBackground(Color.clear)
-                    }
-                    Section {
-                        textRow("Title", problem: model.problems.title, field: .title) {
-                            TextField("Title", text: $model.draft.title, prompt: Text("Required"))
+                        Section {
+                            textRow("Title", problem: model.problems.title, field: .title) {
+                                TextField("Title", text: $model.draft.title, prompt: Text("Required"))
+                            }
+                            categoryRow
+                            dayRow
+                            locationRow
+                            notesRow.id(Field.notes)
                         }
-                        categoryRow
-                        dayRow
-                        locationRow
-                        notesRow.id(Field.notes)
                     }
                 }
+                .background(Color(.systemGroupedBackground))
                 .onChange(of: model.draft.notes) {
                     if focus == .notes { scroll.scrollTo(Field.notes, anchor: .bottom) }
                 }
@@ -76,6 +81,12 @@ struct ExpenseFormView: View {
         .onAppear {
             if !model.isEditing { focus = .amount }
         }
+    }
+
+    private var isLandscapePhone: Bool { height == .compact }
+
+    private var amountLayout: AnyLayout {
+        isLandscapePhone ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
     }
 
     private var discardQuestion: LocalizedStringKey {

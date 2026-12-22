@@ -32,4 +32,34 @@ struct ExpenseFormViewTests {
         for _ in 0..<50 where released != nil { try await Task.sleep(for: .milliseconds(20)) }
         #expect(released == nil)
     }
+
+    @Test func rotatingThePhoneKeepsTheAmountBeingTyped() throws {
+        let form = ExpensesModel(
+            expenses: StubExpenses(), places: StubPlaces(), currentDay: { .monday }
+        ).newExpense()
+        form.draft.amount = Money(minorUnits: 85_000)
+        let screen = UIHostingController(
+            rootView: ExpenseFormView(
+                model: form, categories: CategoriesModel(categories: StubCategories())
+            ) { _ in })
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = screen
+        window.isHidden = false
+        window.layoutIfNeeded()
+        let field = try #require(screen.view.amountField)
+
+        screen.traitOverrides.verticalSizeClass = .compact
+        window.frame = CGRect(x: 0, y: 0, width: 844, height: 390)
+        window.layoutIfNeeded()
+
+        #expect(screen.view.amountField === field)
+        #expect(field.text == "85.000")
+    }
+}
+
+extension UIView {
+    fileprivate var amountField: UITextField? {
+        if let field = self as? UITextField, field.placeholder == "0" { return field }
+        return subviews.lazy.compactMap(\.amountField).first
+    }
 }
