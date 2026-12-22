@@ -35,3 +35,7 @@ This lints the code, builds every layer on its own, builds the app and runs the 
 | `Server` | HTTP API |
 
 The reasons are in [docs/decisions](docs/decisions).
+
+## Coding agents
+
+Coding agents helped write this project. The rules they follow are in [AGENTS.md](AGENTS.md).
