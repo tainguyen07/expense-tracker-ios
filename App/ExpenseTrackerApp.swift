@@ -20,7 +20,7 @@ struct ExpenseTrackerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(accounts: accounts)
+            RootView(accounts: accounts, expenses: RemoteExpenseRepository(accounts: accounts))
         }
     }
 }

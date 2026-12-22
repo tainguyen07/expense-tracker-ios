@@ -8,4 +8,11 @@ extension ExpenseError {
         case .unexpectedResponse: "Something went wrong on the server."
         }
     }
+
+    var symbol: String {
+        switch self {
+        case .serverUnreachable: "wifi.slash"
+        case .unexpectedResponse: "exclamationmark.triangle"
+        }
+    }
 }
