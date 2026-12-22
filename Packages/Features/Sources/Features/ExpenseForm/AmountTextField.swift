@@ -45,7 +45,7 @@ struct AmountTextField: UIViewRepresentable {
         func textField(
             _ field: UITextField, shouldChangeCharactersIn range: NSRange, replacementString typed: String
         ) -> Bool {
-            guard typed.isEmpty || typed.contains(where: ("0"..."9").contains) else { return false }
+            guard typed.isEmpty || typed.contains(where: { $0.isASCII && $0.isNumber }) else { return false }
             let input = AmountInput(changing: field.text ?? "", in: range, to: typed)
             field.text = input.text
             if let caret = field.position(from: field.beginningOfDocument, offset: input.caret) {
