@@ -37,3 +37,12 @@ extension SaveExpenseRequest {
         )
     }
 }
+
+extension ExpenseError {
+    init(_ failure: APIClient.Failure) {
+        switch failure {
+        case .unreachable: self = .serverUnreachable
+        case .refused: self = .unexpectedResponse
+        }
+    }
+}
