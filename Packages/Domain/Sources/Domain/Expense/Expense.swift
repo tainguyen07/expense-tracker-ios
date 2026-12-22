@@ -24,7 +24,7 @@ public struct Expense: Hashable, Identifiable, Sendable {
     public let id: UUID
     public let title: String
     public let amount: Money
-    public let category: ExpenseCategory
+    public private(set) var category: ExpenseCategory
     public let day: CalendarDay
     public let location: String
     public let notes: String
@@ -54,5 +54,11 @@ public struct Expense: Hashable, Identifiable, Sendable {
         if self.location.count > Self.maximumLocationLength { problems.insert(.locationTooLong) }
         if self.notes.count > Self.maximumNotesLength { problems.insert(.notesTooLong) }
         guard problems.isEmpty else { throw problems }
+    }
+
+    public func moved(to category: ExpenseCategory) -> Expense {
+        var moved = self
+        moved.category = category
+        return moved
     }
 }

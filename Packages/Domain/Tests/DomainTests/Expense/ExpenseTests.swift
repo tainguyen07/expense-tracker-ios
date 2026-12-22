@@ -52,4 +52,13 @@ struct ExpenseTests {
             notes: String(repeating: "a", count: 1_000)
         )
     }
+
+    @Test func movesToAnotherCategoryAndKeepsEverythingElse() throws {
+        let expense = try expense(location: "Ben Thanh", notes: "with Lan")
+
+        let moved = expense.moved(to: .health)
+
+        #expect(moved.category == .health)
+        #expect(moved.moved(to: .food) == expense)
+    }
 }
