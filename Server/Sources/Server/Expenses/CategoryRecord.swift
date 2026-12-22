@@ -30,7 +30,7 @@ extension ExpenseCategory {
         guard let icon = Icon(rawValue: record.icon), let tint = Tint(rawValue: record.tint) else {
             throw Abort(.internalServerError, reason: "A saved category cannot be read.")
         }
-        self.init(id: try record.requireID(), name: record.name, icon: icon, tint: tint)
+        try self.init(id: record.requireID(), name: record.name, icon: icon, tint: tint)
     }
 }
 
