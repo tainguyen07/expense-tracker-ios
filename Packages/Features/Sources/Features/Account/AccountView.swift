@@ -2,10 +2,10 @@ import Domain
 import SwiftUI
 
 struct AccountView: View {
-    let account: Account
+    let account: Account?
     let categories: CategoriesModel
-    let signOut: () async -> Void
-    @State private var isSigningOut = false
+    let leave: () async -> Void
+    @State private var isLeaving = false
     @ScaledMetric private var pictureSize = 48
     @Environment(\.dismiss) private var dismiss
 
@@ -18,7 +18,9 @@ struct AccountView: View {
                             failure: failure.error, detail: failure.detail, retry: categories.retry)
                     }
                 }
-                Section { signedIn }
+                Section {
+                    if let account { signedIn(as: account) } else { exploring }
+                }
                 Section {
                     NavigationLink {
                         CategoriesView(model: categories)
@@ -27,11 +29,7 @@ struct AccountView: View {
                     }
                 }
                 Section {
-                    Button(role: .destructive, action: leave) {
-                        Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
-                            .foregroundStyle(Color(.failure))
-                    }
-                    .disabled(isSigningOut)
+                    leaveButton.disabled(isLeaving)
                 }
             }
             .listSectionSpacing(.compact)
@@ -53,26 +51,52 @@ struct AccountView: View {
         .interactiveDismissDisabled(categories.isDeleting)
     }
 
-    private var signedIn: some View {
+    private func signedIn(as account: Account) -> some View {
+        row(symbol: "person") {
+            Text("Signed in as")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Text(verbatim: account.email.rawValue)
+        }
+    }
+
+    private var exploring: some View {
+        row(symbol: "sparkles.rectangle.stack") {
+            Text("Sample data")
+            Text("Changes here are not kept.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func row(symbol: String, @ViewBuilder text: () -> some View) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: "person")
+            Image(systemName: symbol)
                 .font(.title3)
                 .foregroundStyle(Color.accentColor)
                 .frame(width: pictureSize, height: pictureSize)
                 .background(Color.accentColor.opacity(0.14), in: .circle)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading) {
-                Text("Signed in as")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Text(verbatim: account.email.rawValue)
-            }
+            VStack(alignment: .leading, content: text)
         }
         .accessibilityElement(children: .combine)
     }
 
-    private func leave() {
-        isSigningOut = true
-        Task { await signOut() }
+    @ViewBuilder private var leaveButton: some View {
+        if account == nil {
+            Button(action: startLeaving) {
+                Label("Create an Account", systemImage: "person.badge.plus")
+            }
+        } else {
+            Button(role: .destructive, action: startLeaving) {
+                Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
+                    .foregroundStyle(Color(.failure))
+            }
+        }
+    }
+
+    private func startLeaving() {
+        isLeaving = true
+        Task { await leave() }
     }
 }

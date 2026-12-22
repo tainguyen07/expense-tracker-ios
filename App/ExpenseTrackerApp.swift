@@ -1,4 +1,5 @@
 import DataLayer
+import Domain
 import Features
 import SwiftUI
 
@@ -22,10 +23,19 @@ struct ExpenseTrackerApp: App {
         WindowGroup {
             RootView(
                 accounts: accounts,
-                expenses: RemoteExpenseRepository(accounts: accounts),
-                categories: RemoteCategoryRepository(accounts: accounts),
+                repositories: Repositories(
+                    expenses: RemoteExpenseRepository(accounts: accounts),
+                    categories: RemoteCategoryRepository(accounts: accounts)),
+                sample: Self.sample,
                 places: CurrentPlaceFinder()
             )
         }
+    }
+
+    private static func sample() -> Repositories {
+        let store = (try? .example(today: CalendarDay(.now, in: .current))) ?? SampleStore()
+        return Repositories(
+            expenses: SampleExpenseRepository(store: store),
+            categories: SampleCategoryRepository(store: store))
     }
 }

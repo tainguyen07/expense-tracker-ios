@@ -4,18 +4,15 @@ import SwiftUI
 public struct RootView: View {
     @State private var model: RootModel
     @Environment(\.scenePhase) private var scenePhase
-    private let expenses: any ExpenseRepository
-    private let categories: any CategoryRepository
     private let places: any PlaceFinder
 
     public init(
-        accounts: any AccountRepository, expenses: any ExpenseRepository,
-        categories: any CategoryRepository, places: any PlaceFinder
+        accounts: any AccountRepository, repositories: Repositories,
+        sample: @escaping () -> Repositories, places: any PlaceFinder
     ) {
-        self.expenses = expenses
-        self.categories = categories
         self.places = places
-        _model = State(initialValue: RootModel(accounts: accounts))
+        _model = State(
+            initialValue: RootModel(accounts: accounts, repositories: repositories, sample: sample))
     }
 
     public var body: some View {
@@ -24,15 +21,20 @@ public struct RootView: View {
             case .launching:
                 Color(.systemGroupedBackground).ignoresSafeArea()
             case .signedOut(let mode):
-                AuthView(mode: mode, accounts: model.accounts)
+                AuthView(mode: mode, accounts: model.accounts, explore: model.explore)
             case .sessionEnded:
-                AuthView(mode: .signIn, sessionEnded: true, accounts: model.accounts)
+                AuthView(
+                    mode: .signIn, sessionEnded: true, accounts: model.accounts, explore: model.explore)
             case .signedIn(let account):
                 ExpensesView(
-                    account: account, expenses: expenses, categories: categories, places: places,
-                    signOut: model.signOut
+                    account: account, repositories: model.repositories, places: places,
+                    leave: model.signOut
                 )
                 .id(account.email)
+            case .exploring:
+                ExpensesView(
+                    account: nil, repositories: model.repositories, places: places,
+                    leave: model.stopExploring)
             }
         }
         .task { await model.followAccount() }

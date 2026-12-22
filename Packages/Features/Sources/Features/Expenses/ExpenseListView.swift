@@ -10,6 +10,7 @@ struct ExpenseListView: View {
     @Bindable var model: ExpensesModel
     let categories: CategoriesModel
     let load: () async -> Void
+    let leaveSample: (() async -> Void)?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -74,6 +75,9 @@ struct ExpenseListView: View {
 
     private func rows(of list: ExpenseList) -> some View {
         List(selection: $model.openedID) {
+            if let leaveSample {
+                Section { SampleNotice(leave: leaveSample) }
+            }
             if let failure = model.failure {
                 Section {
                     RetryNotice(
