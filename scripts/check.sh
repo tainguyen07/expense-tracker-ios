@@ -70,7 +70,9 @@ for name in "$@"; do
         echo "ok    $name"
     else
         echo "FAIL  $name"
-        grep -E 'error:|recorded an issue' "$logs/$name" | sort -u | head -20 | grep . || tail -20 "$logs/$name"
+        grep -E 'error:|recorded an issue' "$logs/$name" | sort -u | head -20
+        echo "The end of the log:"
+        tail -40 "$logs/$name"
         failed=1
     fi
     pids=("${pids[@]:1}")
