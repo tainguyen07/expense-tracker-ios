@@ -47,8 +47,7 @@ test_app_on() {
     simulator=$(xcrun simctl list devices available | grep "$1" | tail -1 | grep -oE '[0-9A-F-]{36}')
     xcrun simctl bootstatus "$simulator" -b
     xcodebuild_strict test -project ExpenseTracker.xcodeproj -scheme ExpenseTracker \
-        -destination "platform=iOS Simulator,id=$simulator" -destination-timeout 300 \
-        -derivedDataPath .build/app \
+        -destination "platform=iOS Simulator,id=$simulator" -derivedDataPath .build/app \
         -only-testing:ExpenseTrackerTests -only-testing:FeaturesTests -only-testing:ExpenseTrackerUITests
 }
 
