@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.iOS(.v18), .macOS(.v15)],
     products: [.library(name: "Domain", targets: ["Domain"])],
     targets: [
-        .target(name: "Domain", swiftSettings: [.treatAllWarnings(as: .error)]),
+        .target(name: "Domain"),
         .testTarget(name: "DomainTests", dependencies: ["Domain"]),
     ]
 )

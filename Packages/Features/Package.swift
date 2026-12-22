@@ -6,6 +6,6 @@ let package = Package(
     platforms: [.iOS(.v18)],
     products: [.library(name: "Features", targets: ["Features"])],
     targets: [
-        .target(name: "Features", swiftSettings: [.treatAllWarnings(as: .error)])
+        .target(name: "Features")
     ]
 )

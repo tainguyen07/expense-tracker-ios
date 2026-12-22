@@ -5,8 +5,10 @@ cd "$(dirname "$0")/.."
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
 
+# Xcode 26 silences warnings in packages, so a manifest that turns them into errors does not build.
 build_for_simulator() {
-    xcodebuild -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet "$@" build
+    xcodebuild -destination 'generic/platform=iOS Simulator' -quiet "$@" \
+        CODE_SIGNING_ALLOWED=NO SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
 }
 
 check_lint() {
@@ -20,7 +22,7 @@ check_purity() {
 }
 
 check_domain() {
-    swift test --package-path Packages/Domain
+    swift test --package-path Packages/Domain -Xswiftc -warnings-as-errors
 }
 
 # Built outside the app, where a module missing from Package.swift cannot be found.
