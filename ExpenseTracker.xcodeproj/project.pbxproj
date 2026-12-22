@@ -8,16 +8,38 @@
 
 /* Begin PBXBuildFile section */
 		17EC6A6EDF66B8756D813B57 /* Features in Frameworks */ = {isa = PBXBuildFile; productRef = 704116DCEE413F8E9579D8A0 /* Features */; };
+		7C49E77DA75055D43E7AE0A4 /* DataLayer in Frameworks */ = {isa = PBXBuildFile; productRef = AEA9A251650274AB10C76176 /* DataLayer */; };
+		1B49D47CDBFA6FAA72205107 /* APIContract in Frameworks */ = {isa = PBXBuildFile; productRef = 73E72B7DD3C31A3238BD632D /* APIContract */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		660E2FE8F66F2DCDDCA40F46 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6F0F5C4496C6F39A64CD6AE5 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 368EEAA8F71D418B351158E0;
+			remoteInfo = ExpenseTracker;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		B9B0433BB66F1F3BF2A807DC /* ExpenseTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ExpenseTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C9B05A998E4853C5BF1CB48E /* ExpenseTrackerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ExpenseTrackerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5B923CBADEDD53419466E839 /* APIContract */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = APIContract; sourceTree = "<group>"; };
+		5925923759CC0FC3C54120B3 /* DataLayer */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = DataLayer; sourceTree = "<group>"; };
+		2FC3FED16CB6EB901371DE52 /* Domain */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Domain; sourceTree = "<group>"; };
+		ADB84F04442B771C08ED4138 /* Features */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Features; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		3936C979D0F66674DB7B83B6 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = App;
+			sourceTree = "<group>";
+		};
+		A5AB5EBEAAB7249E481359B4 /* AppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AppTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -31,6 +53,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		226BC4A9CF582B369A49DB60 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1B49D47CDBFA6FAA72205107 /* APIContract in Frameworks */,
+				7C49E77DA75055D43E7AE0A4 /* DataLayer in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -38,6 +69,8 @@
 			isa = PBXGroup;
 			children = (
 				3936C979D0F66674DB7B83B6 /* App */,
+				A5AB5EBEAAB7249E481359B4 /* AppTests */,
+				2139C218B699A7AAEF4ED3F7 /* Packages */,
 				B57EFCF0FB7A944A746AA64E /* Products */,
 			);
 			sourceTree = "<group>";
@@ -46,8 +79,20 @@
 			isa = PBXGroup;
 			children = (
 				B9B0433BB66F1F3BF2A807DC /* ExpenseTracker.app */,
+				C9B05A998E4853C5BF1CB48E /* ExpenseTrackerTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		2139C218B699A7AAEF4ED3F7 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				5B923CBADEDD53419466E839 /* APIContract */,
+				5925923759CC0FC3C54120B3 /* DataLayer */,
+				2FC3FED16CB6EB901371DE52 /* Domain */,
+				ADB84F04442B771C08ED4138 /* Features */,
+			);
+			path = Packages;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -76,6 +121,30 @@
 			productReference = B9B0433BB66F1F3BF2A807DC /* ExpenseTracker.app */;
 			productType = "com.apple.product-type.application";
 		};
+		1E64D426FDEF10D396724107 /* ExpenseTrackerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CAFCE39C19B2BC13D1BAA41F /* Build configuration list for PBXNativeTarget "ExpenseTrackerTests" */;
+			buildPhases = (
+				5F52EC98B59D8C51CB624B9E /* Sources */,
+				226BC4A9CF582B369A49DB60 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A34C7F809E5C5DECC93611B9 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A5AB5EBEAAB7249E481359B4 /* AppTests */,
+			);
+			name = ExpenseTrackerTests;
+			packageProductDependencies = (
+				73E72B7DD3C31A3238BD632D /* APIContract */,
+				AEA9A251650274AB10C76176 /* DataLayer */,
+			);
+			productName = ExpenseTrackerTests;
+			productReference = C9B05A998E4853C5BF1CB48E /* ExpenseTrackerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -95,6 +164,8 @@
 			mainGroup = DD1BB2D6C28043D05046795D;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				40BF60CABB46ADA1F331C8A3 /* XCLocalSwiftPackageReference "Packages/APIContract" */,
+				0D9ACF468A0DDC8C62B6E327 /* XCLocalSwiftPackageReference "Packages/DataLayer" */,
 				A96764FE2CCEF2BF19C49CC9 /* XCLocalSwiftPackageReference "Packages/Features" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -103,6 +174,7 @@
 			projectRoot = "";
 			targets = (
 				368EEAA8F71D418B351158E0 /* ExpenseTracker */,
+				1E64D426FDEF10D396724107 /* ExpenseTrackerTests */,
 			);
 		};
 /* End PBXProject section */
@@ -125,7 +197,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5F52EC98B59D8C51CB624B9E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A34C7F809E5C5DECC93611B9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 368EEAA8F71D418B351158E0 /* ExpenseTracker */;
+			targetProxy = 660E2FE8F66F2DCDDCA40F46 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		F6D02BB370F7DAD2D590F090 /* Debug */ = {
@@ -198,6 +285,30 @@
 			};
 			name = Release;
 		};
+		7D7FB214F8B984FB835EC2A4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.tainguyen07.ExpenseTrackerTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ExpenseTracker.app/ExpenseTracker";
+			};
+			name = Debug;
+		};
+		74AE337CC9B25E538C8A64AA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.tainguyen07.ExpenseTrackerTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ExpenseTracker.app/ExpenseTracker";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -219,6 +330,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		CAFCE39C19B2BC13D1BAA41F /* Build configuration list for PBXNativeTarget "ExpenseTrackerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7D7FB214F8B984FB835EC2A4 /* Debug */,
+				74AE337CC9B25E538C8A64AA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -226,12 +346,28 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/Features;
 		};
+		40BF60CABB46ADA1F331C8A3 /* XCLocalSwiftPackageReference "Packages/APIContract" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/APIContract;
+		};
+		0D9ACF468A0DDC8C62B6E327 /* XCLocalSwiftPackageReference "Packages/DataLayer" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/DataLayer;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		704116DCEE413F8E9579D8A0 /* Features */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Features;
+		};
+		73E72B7DD3C31A3238BD632D /* APIContract */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = APIContract;
+		};
+		AEA9A251650274AB10C76176 /* DataLayer */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DataLayer;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
