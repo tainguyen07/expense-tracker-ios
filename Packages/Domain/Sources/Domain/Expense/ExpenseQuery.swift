@@ -21,5 +21,5 @@ public struct ExpenseQuery: Hashable, Sendable {
 }
 
 public enum ExpenseOrder: String, CaseIterable, Sendable {
-    case newestFirst, oldestFirst, highestAmount, lowestAmount
+    case newestFirst, oldestFirst, highestAmount, lowestAmount, category
 }

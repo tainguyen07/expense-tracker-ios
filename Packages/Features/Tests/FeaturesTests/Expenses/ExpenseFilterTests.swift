@@ -64,6 +64,10 @@ struct ExpenseFilterTests {
         #expect(filter.changeCount == 4)
     }
 
+    @Test func onlyADateOrderHasASectionForEachDay() {
+        #expect(ExpenseOrder.allCases.filter(\.isByDay) == [.newestFirst, .oldestFirst])
+    }
+
     @Test func choosingACategoryAgainRemovesIt() {
         var filter = ExpenseFilter()
 

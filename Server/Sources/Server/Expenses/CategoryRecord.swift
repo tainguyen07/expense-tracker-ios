@@ -117,3 +117,21 @@ struct AddCustomCategories: AsyncMigration {
         }
     }
 }
+
+struct AddNameKeysToBuiltInCategories: AsyncMigration {
+    func prepare(on database: any Database) async throws {
+        for category in ExpenseCategory.builtIn {
+            try await CategoryRecord.query(on: database)
+                .filter(\.$id == category.id)
+                .set(\.$nameKey, to: category.nameKey)
+                .update()
+        }
+    }
+
+    func revert(on database: any Database) async throws {
+        try await CategoryRecord.query(on: database)
+            .filter(\.$user.$id == nil)
+            .set(\.$nameKey, to: nil)
+            .update()
+    }
+}

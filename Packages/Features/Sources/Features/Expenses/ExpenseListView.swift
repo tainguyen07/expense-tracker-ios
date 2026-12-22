@@ -94,7 +94,7 @@ struct ExpenseListView: View {
             if isEmpty(list), typeSize.isAccessibilitySize {
                 emptyState.listRowBackground(Color.clear)
             }
-            if model.shownFilter.order.isByAmount, !list.expenses.isEmpty {
+            if !model.shownFilter.order.isByDay, !list.expenses.isEmpty {
                 Section {
                     ForEach(list.expenses) { expense in
                         row(expense, day: expense.day.shortTitle(today: model.today))

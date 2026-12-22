@@ -16,12 +16,21 @@ struct AmountInput {
         let after = shown[(range.location + range.length)...].compactMap(\.digit)
         let room = Self.maximumDigits - before.count - after.count
         let whole = typed.replacing(/[.,]\d{1,2}\D*$/, with: "")
-        let inserted = whole.compactMap(\.digit).drop { before.isEmpty && $0 == 0 }.prefix(room)
-        amount = Money(minorUnits: (before + inserted + after).reduce(0) { $0 * 10 + $1 })
+        let inserted = whole.compactMap(\.digit).drop { before.isEmpty && $0 == 0 }
+        guard inserted.count <= room else {
+            amount = Self.amount(of: shown.compactMap(\.digit))
+            caret = range.location + range.length
+            return
+        }
+        amount = Self.amount(of: before + inserted + after)
         caret = Self.caret(in: amount.inputText, digitsBehind: after.count)
     }
 
     private static let maximumDigits = 12
+
+    private static func amount(of digits: [Int]) -> Money {
+        Money(minorUnits: digits.reduce(0) { $0 * 10 + $1 })
+    }
 
     private static func caret(in text: String, digitsBehind: Int) -> Int {
         var remaining = digitsBehind
