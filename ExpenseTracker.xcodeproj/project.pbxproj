@@ -10,6 +10,7 @@
 		17EC6A6EDF66B8756D813B57 /* Features in Frameworks */ = {isa = PBXBuildFile; productRef = 704116DCEE413F8E9579D8A0 /* Features */; };
 		7C49E77DA75055D43E7AE0A4 /* DataLayer in Frameworks */ = {isa = PBXBuildFile; productRef = AEA9A251650274AB10C76176 /* DataLayer */; };
 		1B49D47CDBFA6FAA72205107 /* APIContract in Frameworks */ = {isa = PBXBuildFile; productRef = 73E72B7DD3C31A3238BD632D /* APIContract */; };
+		3AE0E2DC59491101E4854D48 /* DataLayer in Frameworks */ = {isa = PBXBuildFile; productRef = B747CB86FAAEF829FC2E0B61 /* DataLayer */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -31,9 +32,22 @@
 		ADB84F04442B771C08ED4138 /* Features */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Features; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		8C8B9D77D3FD899EF4771BDB /* Exceptions for "App" folder in "ExpenseTracker" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 368EEAA8F71D418B351158E0 /* ExpenseTracker */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		3936C979D0F66674DB7B83B6 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				8C8B9D77D3FD899EF4771BDB /* Exceptions for "App" folder in "ExpenseTracker" target */,
+			);
 			path = App;
 			sourceTree = "<group>";
 		};
@@ -49,6 +63,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3AE0E2DC59491101E4854D48 /* DataLayer in Frameworks */,
 				17EC6A6EDF66B8756D813B57 /* Features in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -115,6 +130,7 @@
 			);
 			name = ExpenseTracker;
 			packageProductDependencies = (
+				B747CB86FAAEF829FC2E0B61 /* DataLayer */,
 				704116DCEE413F8E9579D8A0 /* Features */,
 			);
 			productName = ExpenseTracker;
@@ -254,7 +270,9 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Expenses;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "The app loads your expenses from the server on your Mac.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -262,6 +280,7 @@
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.tainguyen07.ExpenseTracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SERVER_HOST = localhost;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -273,7 +292,9 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Expenses;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "The app loads your expenses from the server on your Mac.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -281,6 +302,7 @@
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.tainguyen07.ExpenseTracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SERVER_HOST = localhost;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -366,6 +388,10 @@
 			productName = APIContract;
 		};
 		AEA9A251650274AB10C76176 /* DataLayer */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DataLayer;
+		};
+		B747CB86FAAEF829FC2E0B61 /* DataLayer */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = DataLayer;
 		};
