@@ -29,6 +29,7 @@ struct ExpenseListTests {
         (.oldestFirst, ["Rent", "Taxi", "Bus", "Dinner", "Bill", "Lunch"]),
         (.highestAmount, ["Bill", "Dinner", "Rent", "Taxi", "Lunch", "Bus"]),
         (.lowestAmount, ["Bus", "Lunch", "Taxi", "Rent", "Dinner", "Bill"]),
+        (.category, ["Lunch", "Dinner", "Bus", "Taxi", "Bill", "Rent"]),
     ])
     func sortsAndPagesInTheSameOrder(_ order: ExpenseOrder, _ titles: [String]) async throws {
         try await withExpenses { minh in
@@ -45,6 +46,18 @@ struct ExpenseListTests {
                 paged += page.expenses.map(\.title)
             }
             #expect(paged == titles)
+        }
+    }
+
+    @Test func placesACustomCategoryAmongTheBuiltInOnesByName() async throws {
+        try await withExpenses { minh in
+            let gifts = UUID()
+            _ = try await minh.saveCategory(gifts, .stub(name: "gifts"))
+            _ = try await minh.save(UUID(), .stub(title: "Card", categoryID: gifts, day: "2026-12-01"))
+
+            let list = try await minh.list(ExpenseListRequest(order: ExpenseOrder.category.rawValue))
+
+            #expect(list.expenses.map(\.title) == ["Lunch", "Dinner", "Card", "Bus", "Taxi", "Bill", "Rent"])
         }
     }
 
@@ -182,6 +195,26 @@ struct ExpenseListTests {
             let list = try await minh.list(ExpenseListRequest(after: next))
 
             #expect(list.expenses.map(\.title) == ["Taxi"])
+        }
+    }
+
+    @Test func neverComparesWithTheCategoryOfSomeoneElse() async throws {
+        try await withServer { app in
+            let minh = try await app.signUp("minh@example.com")
+            let lan = try await app.signUp("lan@example.com")
+            let books = UUID()
+            _ = try await lan.saveCategory(books, .stub(name: "Books"))
+            for title in ["Novel", "Atlas"] {
+                _ = try await lan.save(UUID(), .stub(title: title, categoryID: books))
+            }
+            _ = try await minh.save(UUID(), .stub(title: "Lunch"))
+            let byCategory = ExpenseOrder.category.rawValue
+            let next = try #require(
+                try await lan.list(ExpenseListRequest(order: byCategory, limit: 1)).next)
+
+            let list = try await minh.list(ExpenseListRequest(order: byCategory, after: next))
+
+            #expect(list.expenses.isEmpty)
         }
     }
 }

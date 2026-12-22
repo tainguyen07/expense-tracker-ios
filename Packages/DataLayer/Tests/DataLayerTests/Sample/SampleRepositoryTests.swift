@@ -50,6 +50,16 @@ struct SampleRepositoryTests {
         #expect(try await titles(ExpenseQuery(order: .lowestAmount)) == ["Tea", "Taxi", "Lunch"])
     }
 
+    @Test func ordersByCategoryNameThenNewestFirst() async throws {
+        try await categories.save(coffee)
+        try await save(
+            expense("Taxi", 62_000, .transportation), expense("Lunch", 85_000),
+            expense("Espresso", 40_000, coffee), expense("Dinner", 90_000, daysLater: 1))
+
+        #expect(
+            try await titles(ExpenseQuery(order: .category)) == ["Espresso", "Dinner", "Lunch", "Taxi"])
+    }
+
     @Test func filtersByDayAndCategoryAndAddsUpWhatMatches() async throws {
         try await save(
             expense("Old lunch", 50_000), expense("Lunch", 85_000, daysLater: 1),

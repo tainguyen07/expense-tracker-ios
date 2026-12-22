@@ -32,8 +32,9 @@ extension ExpenseOrder {
         case .oldestFirst: "Oldest first"
         case .highestAmount: "Highest amount first"
         case .lowestAmount: "Lowest amount first"
+        case .category: "Category"
         }
     }
 
-    var isByAmount: Bool { self == .highestAmount || self == .lowestAmount }
+    var isByDay: Bool { self == .newestFirst || self == .oldestFirst }
 }

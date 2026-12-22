@@ -11,7 +11,7 @@ An iPhone and iPad app for recording personal expenses, with a small Swift serve
 - **Account**: register and sign in with an email and a password. Each person sees only their own expenses.
 - **Expenses**: add, edit and delete, with undo. Each has a title, amount, date and category, and can have a location and notes.
 - **Categories**: six to start with, and your own with a name, icon and colour.
-- **Finding things**: filter by date and category, sort by date or amount, and see the total of what is shown.
+- **Finding things**: filter by date and category, sort by date, amount or category, and see the total of what is shown.
 - **Any screen**: iPhone and iPad, portrait and landscape, dark mode, and text up to the largest accessibility size.
 - **Failures**: each one says what happened and what to do next. A failed save keeps what you typed, and trying again never records an expense twice.
 

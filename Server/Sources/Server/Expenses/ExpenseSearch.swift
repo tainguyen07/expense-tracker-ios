@@ -69,17 +69,31 @@ struct ExpenseSearch {
     /// Reads one expense more than the limit, which tells whether another page follows.
     private func firstMatches(on database: any Database) async throws -> [ExpenseRecord] {
         let query = matching(on: database).with(\.$category, withDeleted: true).limit(limit + 1)
+        if order == .category { query.sort(.sql(embed: "\(Self.categoryName) ASC")) }
         for column in order.columns {
             query.sort(.sql(embed: "\(ident: column) \(unsafeRaw: order.isDescending ? "DESC" : "ASC")"))
         }
-        if let after {
-            let columns = SQLList(order.columns.map { SQLIdentifier($0) })
-            let values = SQLList(order.columns.map(after.value))
-            query.filter(
-                .sql(embed: "(\(columns)) \(unsafeRaw: order.isDescending ? "<" : ">") (\(values))")
-            )
-        }
+        if let after { query.filter(.sql(embed: follows(after))) }
         return try await query.all()
+    }
+
+    private func follows(_ place: Place) -> SQLQueryString {
+        let columns = SQLList(order.columns.map { SQLIdentifier($0) })
+        let values = SQLList(order.columns.map(place.value))
+        let follows: SQLQueryString =
+            "(\(columns)) \(unsafeRaw: order.isDescending ? "<" : ">") (\(values))"
+        guard order == .category else { return follows }
+        let name: SQLQueryString = """
+            (SELECT name_key FROM categories
+            WHERE id = \(bind: place.categoryID) AND (user_id = \(bind: userID) OR user_id IS NULL))
+            """
+        return """
+            (\(Self.categoryName) > \(name) OR (\(Self.categoryName) = \(name) AND \(follows)))
+            """
+    }
+
+    private static var categoryName: SQLQueryString {
+        "(SELECT name_key FROM categories WHERE id = expenses.category_id)"
     }
 }
 
@@ -89,27 +103,31 @@ private struct Place: CustomStringConvertible {
     private let amount: Int
     private let createdAt: Date
     private let id: UUID
+    let categoryID: UUID
 
     init(_ expense: ExpenseRecord) throws {
         day = expense.day
         amount = expense.amount
         createdAt = expense.createdAt
         id = try expense.requireID().expenseID
+        categoryID = expense.$category.id
     }
 
     init?(_ text: String) {
         let parts = text.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
-        guard parts.count == 4, CalendarDay(parts[0]) != nil, let amount = Int(parts[1]),
-            let createdAt = Double(parts[2]), createdAt.isFinite, let id = UUID(uuidString: parts[3])
+        guard parts.count == 5, CalendarDay(parts[0]) != nil, let amount = Int(parts[1]),
+            let createdAt = Double(parts[2]), createdAt.isFinite, let id = UUID(uuidString: parts[3]),
+            let categoryID = UUID(uuidString: parts[4])
         else { return nil }
         day = parts[0]
         self.amount = amount
         self.createdAt = Date(timeIntervalSince1970: createdAt)
         self.id = id
+        self.categoryID = categoryID
     }
 
     var description: String {
-        "\(day),\(amount),\(createdAt.timeIntervalSince1970),\(id)"
+        "\(day),\(amount),\(createdAt.timeIntervalSince1970),\(id),\(categoryID)"
     }
 
     func value(of column: String) -> any SQLExpression {
@@ -123,12 +141,12 @@ private struct Place: CustomStringConvertible {
 }
 
 extension ExpenseOrder {
-    fileprivate var isDescending: Bool { self == .newestFirst || self == .highestAmount }
+    fileprivate var isDescending: Bool { self != .oldestFirst && self != .lowestAmount }
 
     /// Ends with the ID, so two expenses never share a place. `AddExpenseIndexes` has the same columns.
     fileprivate var columns: [String] {
         switch self {
-        case .newestFirst, .oldestFirst: ["day", "created_at", "id"]
+        case .newestFirst, .oldestFirst, .category: ["day", "created_at", "id"]
         case .highestAmount, .lowestAmount: ["amount", "day", "created_at", "id"]
         }
     }

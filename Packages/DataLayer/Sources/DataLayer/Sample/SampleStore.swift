@@ -79,6 +79,9 @@ public actor SampleStore {
         return switch order {
         case .newestFirst, .oldestFirst: [day, entry.number]
         case .highestAmount, .lowestAmount: [entry.expense.amount.minorUnits, day, entry.number]
+        case .category:
+            // Ascending, so the name comes first and the newest day has the smallest number.
+            entry.expense.category.nameKey.unicodeScalars.map { Int($0.value) } + [-1, -day, -entry.number]
         }
     }
 
