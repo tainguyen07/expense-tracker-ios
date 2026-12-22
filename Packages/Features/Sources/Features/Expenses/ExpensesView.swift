@@ -40,6 +40,32 @@ struct ExpensesView: View {
         .sheet(item: $form, onDismiss: reload) { form in
             ExpenseFormView(model: form)
         }
+        .alert(
+            failedChangeTitle, isPresented: isShowingFailedChange, presenting: model.failedChange
+        ) { change in
+            Button("Try Again") {
+                Task { await model.retry(change) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { change in
+            Text(change.error.message)
+        }
+    }
+
+    private var failedChangeTitle: LocalizedStringKey {
+        switch model.failedChange {
+        case .delete(let expense, _): "Can’t delete “\(expense.title)”"
+        case .undo(let expense, _): "Can’t restore “\(expense.title)”"
+        case nil: ""
+        }
+    }
+
+    private var isShowingFailedChange: Binding<Bool> {
+        Binding {
+            model.failedChange != nil
+        } set: { isShowing in
+            if !isShowing { model.failedChange = nil }
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -73,6 +99,11 @@ struct ExpensesView: View {
                 Section {
                     ForEach(day.expenses) { expense in
                         NavigationLink(value: expense) { ExpenseRow(expense: expense) }
+                            .swipeActions {
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    Task { await model.delete(expense) }
+                                }
+                            }
                     }
                 } header: {
                     header(of: day)
@@ -86,6 +117,15 @@ struct ExpensesView: View {
         .overlay {
             if list.expenses.isEmpty { emptyState }
         }
+        .safeAreaInset(edge: .bottom) {
+            if let expense = model.deleted, model.failedChange == nil {
+                UndoBar(undo: undoDelete, expire: model.forgetDeleted)
+                    .id(expense.id)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.default, value: list)
+        .animation(.default, value: model.deleted)
     }
 
     private func total(of list: ExpenseList) -> some View {
@@ -154,6 +194,10 @@ struct ExpensesView: View {
 
     private func add() {
         form = model.newExpense()
+    }
+
+    private func undoDelete() {
+        Task { await model.undoDelete() }
     }
 
     private func reload() {

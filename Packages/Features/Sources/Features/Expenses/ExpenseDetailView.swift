@@ -5,6 +5,7 @@ struct ExpenseDetailView: View {
     let model: ExpensesModel
     @State var expense: Expense
     @State private var form: ExpenseFormModel?
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         List {
@@ -18,6 +19,11 @@ struct ExpenseDetailView: View {
                     LabeledContent("Location", value: expense.location)
                 }
                 if !expense.notes.isEmpty { notes }
+            }
+            Section {
+                Button("Delete Expense", action: delete)
+                    .foregroundStyle(Color(.failure))
+                    .frame(maxWidth: .infinity)
             }
         }
         .listSectionSpacing(.compact)
@@ -60,6 +66,11 @@ struct ExpenseDetailView: View {
             Text(expense.notes).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func delete() {
+        dismiss()
+        Task { await model.delete(expense) }
     }
 
     private func reload() {

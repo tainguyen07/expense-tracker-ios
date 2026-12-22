@@ -19,6 +19,14 @@ public struct ExpenseList: Equatable, Sendable {
         self.total = total
         self.count = count
     }
+
+    public func removing(_ ids: Set<Expense.ID>) -> ExpenseList {
+        let removed = expenses.filter { ids.contains($0.id) }
+        return ExpenseList(
+            expenses: expenses.filter { !ids.contains($0.id) },
+            total: removed.map(\.amount).reduce(total, -),
+            count: count - removed.count)
+    }
 }
 
 public enum ExpenseError: Error {

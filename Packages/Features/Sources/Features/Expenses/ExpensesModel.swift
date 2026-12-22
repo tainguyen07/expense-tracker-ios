@@ -12,13 +12,27 @@ final class ExpensesModel {
         var total: Money { expenses.map(\.amount).reduce(.zero, +) }
     }
 
-    private(set) var list: ExpenseList?
+    enum FailedChange: Equatable {
+        case delete(Expense, ExpenseError)
+        case undo(Expense, ExpenseError)
+
+        var error: ExpenseError {
+            switch self {
+            case .delete(_, let error), .undo(_, let error): error
+            }
+        }
+    }
+
     private(set) var failure: ExpenseError?
     private(set) var today: CalendarDay
+    private(set) var deleted: Expense?
+    var failedChange: FailedChange?
 
     private let expenses: any ExpenseRepository
     private let places: any PlaceFinder
     private let currentDay: () -> CalendarDay
+    private var loaded: ExpenseList?
+    private var beingDeleted: Set<Expense.ID> = []
     private var latestLoad = 0
 
     init(
@@ -29,6 +43,10 @@ final class ExpensesModel {
         self.places = places
         self.currentDay = currentDay
         today = currentDay()
+    }
+
+    var list: ExpenseList? {
+        loaded?.removing(beingDeleted)
     }
 
     var days: [Day] {
@@ -57,12 +75,54 @@ final class ExpensesModel {
         do {
             let list = try await expenses.list()
             guard load == latestLoad else { return }
-            self.list = list
+            loaded = list
             failure = nil
         } catch {
             guard load == latestLoad, !Task.isCancelled else { return }
-            if list?.expenses.isEmpty == true { list = nil }
+            if loaded?.expenses.isEmpty == true { loaded = nil }
             failure = error
+        }
+    }
+
+    func delete(_ expense: Expense) async {
+        guard beingDeleted.insert(expense.id).inserted else { return }
+        do {
+            try await expenses.delete(expense.id)
+            loaded = loaded?.removing([expense.id])
+            beingDeleted.remove(expense.id)
+            deleted = expense
+            await load()
+        } catch {
+            beingDeleted.remove(expense.id)
+            failedChange = .delete(expense, error)
+        }
+    }
+
+    func undoDelete() async {
+        guard let expense = deleted else { return }
+        await restore(expense)
+    }
+
+    private func restore(_ expense: Expense) async {
+        deleted = nil
+        do {
+            try await expenses.save(expense)
+            await load()
+        } catch {
+            deleted = expense
+            failedChange = .undo(expense, error)
+        }
+    }
+
+    func forgetDeleted() {
+        deleted = nil
+    }
+
+    func retry(_ change: FailedChange) async {
+        failedChange = nil
+        switch change {
+        case .delete(let expense, _): await delete(expense)
+        case .undo(let expense, _): await restore(expense)
         }
     }
 }

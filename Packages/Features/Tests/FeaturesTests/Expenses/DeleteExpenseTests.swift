@@ -1,0 +1,177 @@
+import Domain
+import Foundation
+import Synchronization
+import Testing
+
+@testable import Features
+
+@MainActor
+struct DeleteExpenseTests {
+    private let lunch: Expense
+    private let taxi: Expense
+    private let cinema: Expense
+
+    init() throws {
+        lunch = try .stub("Lunch", 85_000, on: .tuesday)
+        taxi = try .stub("Taxi", 62_000, on: .tuesday)
+        cinema = try .stub("Cinema", 210_000, on: .monday)
+    }
+
+    private func loadedModel(_ server: FakeServer) async -> ExpensesModel {
+        let model = ExpensesModel(expenses: server, places: StubPlaces(), currentDay: { .tuesday })
+        await model.load()
+        return model
+    }
+
+    @Test func removesTheExpenseFromTheListAndTheTotals() async {
+        let model = await loadedModel(FakeServer(lunch, taxi, cinema))
+
+        await model.delete(taxi)
+
+        #expect(model.list == .stub(lunch, cinema))
+        #expect(model.days.map(\.total) == [Money(minorUnits: 85_000), Money(minorUnits: 210_000)])
+        #expect(model.deleted == taxi)
+        #expect(model.failedChange == nil)
+    }
+
+    @Test func undoPutsTheExpenseBack() async {
+        let server = FakeServer(lunch, taxi, cinema)
+        let model = await loadedModel(server)
+        await model.delete(taxi)
+
+        await model.undoDelete()
+
+        #expect(model.list == .stub(lunch, taxi, cinema))
+        #expect(model.deleted == nil)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func hidesTheExpenseBeforeTheServerAnswers() async {
+        let server = FakeServer(lunch, taxi)
+        let model = await loadedModel(server)
+        let (released, release) = AsyncStream.makeStream(of: Void.self)
+        let (arrived, arrive) = AsyncStream.makeStream(of: Void.self)
+        server.beforeDelete = {
+            arrive.finish()
+            for await _ in released {}
+        }
+
+        async let deletion: Void = model.delete(taxi)
+        for await _ in arrived {}
+        #expect(model.list == .stub(lunch))
+        #expect(model.deleted == nil)
+
+        await model.load()
+        #expect(model.list == .stub(lunch))
+
+        release.finish()
+        await deletion
+        #expect(model.list == .stub(lunch))
+        #expect(model.deleted == taxi)
+    }
+
+    @Test func aFailedDeleteBringsTheExpenseBackAndCanBeTriedAgain() async throws {
+        let server = FakeServer(lunch, taxi)
+        let model = await loadedModel(server)
+        server.failure = .serverUnreachable
+
+        await model.delete(taxi)
+
+        #expect(model.list == .stub(lunch, taxi))
+        #expect(model.deleted == nil)
+        let failed = try #require(model.failedChange)
+        #expect(failed == .delete(taxi, .serverUnreachable))
+
+        server.failure = nil
+        await model.retry(failed)
+
+        #expect(model.failedChange == nil)
+        #expect(model.list == .stub(lunch))
+        #expect(model.deleted == taxi)
+    }
+
+    @Test func aFailedUndoStillOffersUndo() async throws {
+        let server = FakeServer(lunch, taxi)
+        let model = await loadedModel(server)
+        await model.delete(taxi)
+        server.failure = .serverUnreachable
+
+        await model.undoDelete()
+
+        #expect(model.list == .stub(lunch))
+        #expect(model.deleted == taxi)
+        let failed = try #require(model.failedChange)
+        #expect(failed == .undo(taxi, .serverUnreachable))
+
+        server.failure = nil
+        await model.retry(failed)
+
+        #expect(model.failedChange == nil)
+        #expect(model.list == .stub(lunch, taxi))
+        #expect(model.deleted == nil)
+    }
+
+    @Test func offersToUndoOnlyTheLastDelete() async {
+        let model = await loadedModel(FakeServer(lunch, taxi, cinema))
+
+        await model.delete(lunch)
+        await model.delete(taxi)
+        #expect(model.deleted == taxi)
+
+        await model.undoDelete()
+        #expect(model.list == .stub(taxi, cinema))
+    }
+
+    @Test func deletingTheLastExpenseLeavesAnEmptyList() async {
+        let model = await loadedModel(FakeServer(lunch))
+
+        await model.delete(lunch)
+
+        #expect(model.list == .stub())
+        #expect(model.failure == nil)
+    }
+}
+
+private final class FakeServer: ExpenseRepository {
+    private struct State {
+        var expenses: [Expense]
+        var hidden: Set<Expense.ID> = []
+        var failure: ExpenseError?
+        var beforeDelete: @Sendable () async -> Void = {}
+    }
+
+    private let state: Mutex<State>
+
+    init(_ expenses: Expense...) {
+        state = Mutex(State(expenses: expenses))
+    }
+
+    var failure: ExpenseError? {
+        get { state.withLock { $0.failure } }
+        set { state.withLock { $0.failure = newValue } }
+    }
+
+    var beforeDelete: @Sendable () async -> Void {
+        get { state.withLock { $0.beforeDelete } }
+        set { state.withLock { $0.beforeDelete = newValue } }
+    }
+
+    func list() async throws(ExpenseError) -> ExpenseList {
+        if let failure { throw failure }
+        let visible = state.withLock { state in
+            state.expenses.filter { !state.hidden.contains($0.id) }
+        }
+        return ExpenseList(
+            expenses: visible, total: visible.map(\.amount).reduce(.zero, +), count: visible.count)
+    }
+
+    func save(_ expense: Expense) async throws(ExpenseError) {
+        if let failure { throw failure }
+        state.withLock { _ = $0.hidden.remove(expense.id) }
+    }
+
+    func delete(_ id: Expense.ID) async throws(ExpenseError) {
+        await beforeDelete()
+        if let failure { throw failure }
+        state.withLock { _ = $0.hidden.insert(id) }
+    }
+}
