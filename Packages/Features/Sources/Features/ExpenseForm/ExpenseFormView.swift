@@ -9,6 +9,7 @@ struct ExpenseFormView: View {
     private static let failureID = "failure"
 
     @Bindable var model: ExpenseFormModel
+    let categories: CategoriesModel
     let onSave: (Expense) -> Void
     @FocusState private var focus: Field?
     @State private var isPickingDay = false
@@ -87,7 +88,7 @@ struct ExpenseFormView: View {
 
     private var categoryRow: some View {
         NavigationLink {
-            CategoryPicker(selection: $model.draft.category)
+            CategoryPicker(selection: $model.draft.category, model: categories)
         } label: {
             LabeledContent("Category") {
                 HStack(spacing: 6) {

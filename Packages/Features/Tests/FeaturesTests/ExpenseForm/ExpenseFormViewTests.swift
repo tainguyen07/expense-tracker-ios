@@ -19,7 +19,9 @@ struct ExpenseFormViewTests {
                 ? expenses.edit(.stub("Lunch", 85_000, on: .monday)) : expenses.newExpense()
             released = form
             window.rootViewController = UIHostingController(
-                rootView: ExpenseFormView(model: form, onSave: expenses.show))
+                rootView: ExpenseFormView(
+                    model: form, categories: CategoriesModel(categories: StubCategories()),
+                    onSave: expenses.show))
             window.isHidden = false
             window.layoutIfNeeded()
             await form.findPlace()

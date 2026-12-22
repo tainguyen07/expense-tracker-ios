@@ -47,7 +47,7 @@ struct ExpensesView: View {
             if scenePhase == .active { await model.load() }
         }
         .sheet(item: $model.form, onDismiss: reload) { form in
-            ExpenseFormView(model: form, onSave: model.show)
+            ExpenseFormView(model: form, categories: categories, onSave: model.show)
         }
         .sheet(isPresented: $model.isShowingAccount, onDismiss: reload) {
             AccountView(account: account, categories: categories, signOut: signOut)
