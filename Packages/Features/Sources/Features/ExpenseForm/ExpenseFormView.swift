@@ -38,10 +38,7 @@ struct ExpenseFormView: View {
                         }
                         categoryRow
                         dayRow
-                        textRow("Location", problem: model.problems.location, field: .location) {
-                            TextField(
-                                "Location", text: $model.draft.location, prompt: Text("Type a place"))
-                        }
+                        locationRow
                         notesRow.id(Field.notes)
                     }
                 }
@@ -119,6 +116,27 @@ struct ExpenseFormView: View {
                 displayedComponents: .date
             )
             .datePickerStyle(.graphical)
+        }
+    }
+
+    private var locationRow: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                textRow("Location", problem: model.problems.location, field: .location) {
+                    TextField("Location", text: $model.draft.location, prompt: Text("Type a place"))
+                }
+                Button {
+                    Task { await model.findPlace() }
+                } label: {
+                    Image(systemName: "location")
+                        .opacity(model.isFindingPlace ? 0 : 1)
+                        .overlay { if model.isFindingPlace { ProgressView() } }
+                }
+                .buttonStyle(.borderless)
+                .disabled(model.isFindingPlace)
+                .accessibilityLabel("Use Current Location")
+            }
+            if let failure = model.placeFailure { PlaceFailureNote(failure: failure) }
         }
     }
 

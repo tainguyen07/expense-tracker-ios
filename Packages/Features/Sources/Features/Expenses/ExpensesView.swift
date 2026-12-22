@@ -9,11 +9,16 @@ struct ExpensesView: View {
     private let account: Account
     private let signOut: () async -> Void
 
-    init(account: Account, expenses: any ExpenseRepository, signOut: @escaping () async -> Void) {
+    init(
+        account: Account, expenses: any ExpenseRepository, places: any PlaceFinder,
+        signOut: @escaping () async -> Void
+    ) {
         self.account = account
         self.signOut = signOut
         _model = State(
-            initialValue: ExpensesModel(expenses: expenses) { CalendarDay(.now, in: .current) })
+            initialValue: ExpensesModel(expenses: expenses, places: places) {
+                CalendarDay(.now, in: .current)
+            })
     }
 
     var body: some View {

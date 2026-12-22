@@ -17,11 +17,16 @@ final class ExpensesModel {
     private(set) var today: CalendarDay
 
     private let expenses: any ExpenseRepository
+    private let places: any PlaceFinder
     private let currentDay: () -> CalendarDay
     private var latestLoad = 0
 
-    init(expenses: any ExpenseRepository, currentDay: @escaping () -> CalendarDay) {
+    init(
+        expenses: any ExpenseRepository, places: any PlaceFinder,
+        currentDay: @escaping () -> CalendarDay
+    ) {
         self.expenses = expenses
+        self.places = places
         self.currentDay = currentDay
         today = currentDay()
     }
@@ -33,7 +38,7 @@ final class ExpensesModel {
     }
 
     func newExpense() -> ExpenseFormModel {
-        ExpenseFormModel(expenses: expenses, currentDay: currentDay)
+        ExpenseFormModel(expenses: expenses, places: places, currentDay: currentDay)
     }
 
     func load() async {

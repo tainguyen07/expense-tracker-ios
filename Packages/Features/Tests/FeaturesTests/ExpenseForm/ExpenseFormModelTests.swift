@@ -7,9 +7,10 @@ import Testing
 @MainActor
 struct ExpenseFormModelTests {
     private func model(
-        _ expenses: StubExpenses = StubExpenses(), today: @escaping () -> CalendarDay = { .tuesday }
+        _ expenses: StubExpenses = StubExpenses(), places: StubPlaces = StubPlaces(),
+        today: @escaping () -> CalendarDay = { .tuesday }
     ) -> ExpenseFormModel {
-        ExpenseFormModel(expenses: expenses, currentDay: today)
+        ExpenseFormModel(expenses: expenses, places: places, currentDay: today)
     }
 
     private func filledModel(_ expenses: StubExpenses) -> ExpenseFormModel {
@@ -134,5 +135,64 @@ struct ExpenseFormModelTests {
         #expect(await first)
         #expect(expenses.saved.count == 1)
         #expect(!model.isSaving)
+    }
+
+    @Test func fillsInTheCurrentPlace() async {
+        let model = model()
+
+        await model.findPlace()
+
+        #expect(model.draft.location == "Bến Thành, District 1")
+        #expect(!model.isFindingPlace)
+    }
+
+    @Test func aFailedSearchKeepsTheLocationAndTheNextOneClearsTheFailure() async {
+        let isAllowed = Mutex(false)
+        let model = model(
+            places: StubPlaces { () throws(PlaceError) in
+                guard isAllowed.withLock({ $0 }) else { throw .notAllowed }
+                return "Bến Thành"
+            })
+        model.draft.location = "Home"
+
+        await model.findPlace()
+        #expect(model.placeFailure == .notAllowed)
+        #expect(model.draft.location == "Home")
+
+        isAllowed.withLock { $0 = true }
+        await model.findPlace()
+        #expect(model.placeFailure == nil)
+        #expect(model.draft.location == "Bến Thành")
+    }
+
+    @Test func typingAPlaceClearsTheFailedSearch() async {
+        let model = model(places: StubPlaces { () throws(PlaceError) in throw .notFound })
+        await model.findPlace()
+
+        model.draft.title = "Lunch"
+        #expect(model.placeFailure == .notFound)
+
+        model.draft.location = "H"
+        #expect(model.placeFailure == nil)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func keepsWhatWasTypedDuringTheSearch() async {
+        let (answered, answer) = AsyncStream.makeStream(of: Void.self)
+        let (arrived, arrive) = AsyncStream.makeStream(of: Void.self)
+        let model = model(
+            places: StubPlaces {
+                arrive.finish()
+                for await _ in answered {}
+                return "Bến Thành"
+            })
+
+        async let search: Void = model.findPlace()
+        for await _ in arrived {}
+        #expect(model.isFindingPlace)
+        model.draft.location = "Home"
+        answer.finish()
+        await search
+
+        #expect(model.draft.location == "Home")
     }
 }

@@ -9,7 +9,7 @@ struct ExpensesModelTests {
     private func model(
         _ expenses: StubExpenses, today: @escaping () -> CalendarDay = { .tuesday }
     ) -> ExpensesModel {
-        ExpensesModel(expenses: expenses, currentDay: today)
+        ExpensesModel(expenses: expenses, places: StubPlaces(), currentDay: today)
     }
 
     @Test func groupsExpensesByDayWithATotalForEach() async throws {
