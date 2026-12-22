@@ -9,7 +9,7 @@ struct ExpenseFormView: View {
     private static let failureID = "failure"
 
     @Bindable var model: ExpenseFormModel
-    var onSave: (Expense) -> Void = { _ in }
+    let onSave: (Expense) -> Void
     @FocusState private var focus: Field?
     @State private var isPickingDay = false
     @State private var isDiscarding = false

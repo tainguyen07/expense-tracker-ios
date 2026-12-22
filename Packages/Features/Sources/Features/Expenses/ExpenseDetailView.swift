@@ -4,7 +4,6 @@ import SwiftUI
 struct ExpenseDetailView: View {
     let model: ExpensesModel
     @State var expense: Expense
-    @State private var form: ExpenseFormModel?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -30,12 +29,9 @@ struct ExpenseDetailView: View {
         .contentMargins(.top, 8, for: .scrollContent)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            Button("Edit") { form = model.edit(expense) }
+            Button("Edit") { model.form = model.edit(expense) }
                 .fontWeight(.semibold)
                 .foregroundStyle(Color.accentColor)
-        }
-        .sheet(item: $form, onDismiss: reload) { form in
-            ExpenseFormView(model: form, onSave: show)
         }
         .onChange(of: model.expense(expense.id)) { _, latest in
             if let latest { expense = latest }
@@ -68,17 +64,8 @@ struct ExpenseDetailView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func show(_ edited: Expense) {
-        expense = edited
-        model.show(edited)
-    }
-
     private func delete() {
         dismiss()
         Task { await model.delete(expense) }
-    }
-
-    private func reload() {
-        Task { await model.load() }
     }
 }

@@ -27,6 +27,7 @@ final class ExpensesModel {
     private(set) var today: CalendarDay
     private(set) var deleted: Expense?
     var failedChange: FailedChange?
+    var form: ExpenseFormModel?
 
     private let expenses: any ExpenseRepository
     private let places: any PlaceFinder
@@ -49,6 +50,11 @@ final class ExpensesModel {
 
     var list: ExpenseList? {
         loaded?.removing(beingDeleted)
+    }
+
+    // An alert closes an open form, and what was typed in it is lost.
+    var failureToShow: FailedChange? {
+        form == nil ? failedChange : nil
     }
 
     var days: [Day] {

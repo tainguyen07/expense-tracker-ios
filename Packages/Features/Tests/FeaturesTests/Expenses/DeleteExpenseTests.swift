@@ -89,6 +89,19 @@ struct DeleteExpenseTests {
         #expect(model.deleted == taxi)
     }
 
+    @Test func aFailedDeleteWaitsUntilTheOpenFormIsClosed() async {
+        let server = FakeServer(lunch, taxi)
+        let model = await loadedModel(server)
+        model.form = model.newExpense()
+
+        server.failure = .serverUnreachable
+        await model.delete(lunch)
+
+        #expect(model.failureToShow == nil)
+        model.form = nil
+        #expect(model.failureToShow == .delete(lunch, .serverUnreachable))
+    }
+
     @Test func aFailedUndoStillOffersUndo() async throws {
         let server = FakeServer(lunch, taxi)
         let model = await loadedModel(server)

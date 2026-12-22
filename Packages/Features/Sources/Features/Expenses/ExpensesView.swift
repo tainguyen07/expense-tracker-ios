@@ -3,7 +3,6 @@ import SwiftUI
 
 struct ExpensesView: View {
     @State private var model: ExpensesModel
-    @State private var form: ExpenseFormModel?
     @Environment(\.scenePhase) private var scenePhase
 
     private let account: Account
@@ -45,11 +44,11 @@ struct ExpensesView: View {
         .task(id: scenePhase) {
             if scenePhase == .active { await model.load() }
         }
-        .sheet(item: $form, onDismiss: reload) { form in
-            ExpenseFormView(model: form)
+        .sheet(item: $model.form, onDismiss: reload) { form in
+            ExpenseFormView(model: form, onSave: model.show)
         }
         .alert(
-            failedChangeTitle, isPresented: isShowingFailedChange, presenting: model.failedChange
+            failureTitle, isPresented: isShowingFailure, presenting: model.failureToShow
         ) { change in
             Button("Try Again") {
                 Task { await model.retry(change) }
@@ -60,17 +59,17 @@ struct ExpensesView: View {
         }
     }
 
-    private var failedChangeTitle: LocalizedStringKey {
-        switch model.failedChange {
+    private var failureTitle: LocalizedStringKey {
+        switch model.failureToShow {
         case .delete(let expense, _): "Can’t delete “\(expense.title)”"
         case .undo(let expense, _): "Can’t restore “\(expense.title)”"
         case nil: ""
         }
     }
 
-    private var isShowingFailedChange: Binding<Bool> {
+    private var isShowingFailure: Binding<Bool> {
         Binding {
-            model.failedChange != nil
+            model.failureToShow != nil
         } set: { isShowing in
             if !isShowing { model.failedChange = nil }
         }
@@ -193,7 +192,7 @@ struct ExpensesView: View {
     }
 
     private func add() {
-        form = model.newExpense()
+        model.form = model.newExpense()
     }
 
     private func undoDelete() {
