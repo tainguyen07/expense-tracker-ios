@@ -42,6 +42,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "E3C8BAE5449F1063BCDE7DC7"
+               BuildableName = "ExpenseTrackerUITests.xctest"
+               BlueprintName = "ExpenseTrackerUITests"
+               ReferencedContainer = "container:ExpenseTracker.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "DataLayerTests"
                BuildableName = "DataLayerTests"
                BlueprintName = "DataLayerTests"
