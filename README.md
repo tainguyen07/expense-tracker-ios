@@ -24,3 +24,14 @@ scripts/check.sh
 ```
 
 This lints the code, builds every layer on its own, builds the app and runs the tests. CI runs the same script.
+
+## Architecture
+
+| Part | Role |
+| --- | --- |
+| `App` | Creates the dependencies and starts the first screen |
+| `Packages/Features` | SwiftUI screens and view models |
+| `Packages/Domain` | Entities, rules and repository protocols |
+| `Server` | HTTP API |
+
+The reasons are in [docs/decisions](docs/decisions).
