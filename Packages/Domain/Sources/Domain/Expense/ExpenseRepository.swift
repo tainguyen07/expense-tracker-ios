@@ -4,6 +4,9 @@ public protocol ExpenseRepository: Sendable {
 
     /// Saving an expense whose ID is already known replaces it, so a failed save is safe to repeat.
     func save(_ expense: Expense) async throws(ExpenseError)
+
+    /// Saving a deleted expense again puts it back in its old place.
+    func delete(_ id: Expense.ID) async throws(ExpenseError)
 }
 
 public struct ExpenseList: Equatable, Sendable {

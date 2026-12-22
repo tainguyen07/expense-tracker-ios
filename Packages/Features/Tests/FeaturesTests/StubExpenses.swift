@@ -5,6 +5,7 @@ import Synchronization
 final class StubExpenses: ExpenseRepository {
     private let answer: @Sendable () async throws(ExpenseError) -> ExpenseList
     private let received = Mutex<[Expense]>([])
+    private let removed = Mutex<[Expense.ID]>([])
 
     init(_ answer: @escaping @Sendable () async throws(ExpenseError) -> ExpenseList = { .stub() }) {
         self.answer = answer
@@ -14,12 +15,21 @@ final class StubExpenses: ExpenseRepository {
         received.withLock { $0 }
     }
 
+    var deleted: [Expense.ID] {
+        removed.withLock { $0 }
+    }
+
     func list() async throws(ExpenseError) -> ExpenseList {
         try await answer()
     }
 
     func save(_ expense: Expense) async throws(ExpenseError) {
         received.withLock { $0.append(expense) }
+        _ = try await answer()
+    }
+
+    func delete(_ id: Expense.ID) async throws(ExpenseError) {
+        removed.withLock { $0.append(id) }
         _ = try await answer()
     }
 }
