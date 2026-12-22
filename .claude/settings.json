@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": ["Bash(scripts/check.sh:*)", "Bash(git diff:*)", "Bash(git log:*)"],
+    "deny": ["Bash(gh pr merge:*)", "Bash(git push --force:*)", "Bash(git push -f:*)", "Read(.env)"]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-before-done.sh",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}
