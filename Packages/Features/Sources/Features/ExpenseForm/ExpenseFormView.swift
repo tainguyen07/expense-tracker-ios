@@ -66,7 +66,9 @@ struct ExpenseFormView: View {
                         Button(discardAnswer, role: .destructive) { dismiss() }
                     }
                 }
-                ToolbarItem(placement: .confirmationAction) { saveButton }
+                ToolbarItem(placement: .confirmationAction) {
+                    SaveButton(isSaving: model.isSaving, save: save)
+                }
             }
         }
         .interactiveDismissDisabled(model.hasChanges)
@@ -81,19 +83,6 @@ struct ExpenseFormView: View {
 
     private var discardAnswer: LocalizedStringKey {
         model.isEditing ? "Discard Changes" : "Discard Expense"
-    }
-
-    private var saveButton: some View {
-        Button(action: save) {
-            Text("Save")
-                .fontWeight(.semibold)
-                .foregroundStyle(Color(.onAccent))
-                .opacity(model.isSaving ? 0 : 1)
-                .overlay { if model.isSaving { ProgressView() } }
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .disabled(model.isSaving)
     }
 
     private var categoryRow: some View {

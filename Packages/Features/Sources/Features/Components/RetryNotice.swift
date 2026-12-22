@@ -1,8 +1,9 @@
 import Domain
 import SwiftUI
 
-struct StaleListNotice: View {
+struct RetryNotice: View {
     let failure: ExpenseError
+    let detail: LocalizedStringResource
     let retry: () async -> Void
     @State private var isRetrying = false
 
@@ -12,7 +13,7 @@ struct StaleListNotice: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading) {
                 Text(failure.message)
-                Text("Recent changes may be missing below.")
+                Text(detail)
             }
             Spacer(minLength: 0)
             Button("Retry") {
@@ -31,13 +32,13 @@ struct StaleListNotice: View {
         }
         .font(.subheadline)
         .foregroundStyle(Color(.onNotice))
+        .listRowBackground(Color(.notice))
         .onAppear { AccessibilityNotification.Announcement(String(localized: failure.message)).post() }
     }
 }
 
 #Preview {
     List {
-        StaleListNotice(failure: .serverUnreachable) {}
-            .listRowBackground(Color(.notice))
+        RetryNotice(failure: .serverUnreachable, detail: "Recent changes may be missing below.") {}
     }
 }

@@ -95,8 +95,9 @@ struct ExpensesView: View {
         List {
             if let failure = model.failure {
                 Section {
-                    StaleListNotice(failure: failure, retry: model.load)
-                        .listRowBackground(Color(.notice))
+                    RetryNotice(
+                        failure: failure, detail: "Recent changes may be missing below.",
+                        retry: model.load)
                 }
             }
             if !list.expenses.isEmpty {
@@ -172,13 +173,7 @@ struct ExpensesView: View {
     }
 
     private var addButton: some View {
-        Button(action: add) {
-            Image(systemName: "plus").foregroundStyle(Color(.onAccent))
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.circle)
-        .accessibilityLabel("Add Expense")
-        .disabled(model.list == nil)
+        AddButton(label: "Add Expense", add: add).disabled(model.list == nil)
     }
 
     private var accountMenu: some View {
