@@ -16,3 +16,11 @@ swift run --package-path Server
 ```
 
 Then open `ExpenseTracker.xcodeproj`, choose a simulator and press Run.
+
+## Checks
+
+```sh
+scripts/check.sh
+```
+
+This lints the code, builds the app and runs the tests. CI runs the same script.

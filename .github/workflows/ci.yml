@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Packages
+            checks: lint domain
+          - name: App
+            checks: app
+          - name: Server
+            checks: server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        if: matrix.name == 'Server'
+        with:
+          path: Server/.build
+          key: server-${{ runner.os }}-${{ hashFiles('Server/Package.resolved') }}
+      - run: scripts/check.sh ${{ matrix.checks }}
