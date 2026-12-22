@@ -8,7 +8,7 @@ The app has to keep working when the backend, the storage or a screen changes. F
 
 - `Domain` holds the entities, the rules and the repository protocols. It imports Foundation only.
 - `Features` holds the SwiftUI screens and their view models. It talks to `Domain`.
-- `DataLayer` implements the repository protocols over HTTP and keeps the session token in the Keychain. `Features` only receives an `Account`, never the token.
+- `DataLayer` implements the repository protocols over HTTP, keeps the session token in the Keychain and asks Core Location for the current place. `Features` only receives an `Account`, never the token.
 - `APIContract` holds the request and response types. The server and `DataLayer` both import it, so a renamed field breaks the build and not the app.
 - The app target creates the concrete repositories and passes them in.
 

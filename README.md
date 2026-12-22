@@ -46,8 +46,8 @@ This lints the code, builds every layer on its own, builds the app and runs the 
 | --- | --- |
 | `App` | Creates the dependencies and starts the first screen |
 | `Packages/Features` | SwiftUI screens and view models |
-| `Packages/Domain` | Entities, rules and repository protocols |
-| `Packages/DataLayer` | HTTP client and Keychain storage behind the repository protocols |
+| `Packages/Domain` | Entities, rules and the protocols the screens depend on |
+| `Packages/DataLayer` | HTTP client, Keychain storage and current place, behind the protocols of `Domain` |
 | `Packages/APIContract` | Request and response types shared by the app and the server |
 | `Server` | HTTP API |
 
