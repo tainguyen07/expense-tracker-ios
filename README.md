@@ -90,7 +90,7 @@ The reasons behind the main choices are in three short records:
 scripts/check.sh
 ```
 
-This lints the code, builds every layer on its own, builds the app and runs the tests, including the main flow on an iPhone and an iPad simulator. CI runs the same script on every pull request. To run one part, name it: `scripts/check.sh domain`.
+This lints the code, builds every layer on its own, builds the app and runs the tests, including the main flow with the sample data on an iPhone and an iPad simulator. CI runs the same script on every pull request. To run one part, name it: `scripts/check.sh domain`.
 
 Each screen was also driven on these simulators, and the pictures checked by eye:
 
@@ -105,7 +105,8 @@ Each screen was also driven on these simulators, and the pictures checked by eye
 - The app needs the server to load and save. Without a connection, the list stays as it was last loaded and a form keeps what you typed until the server answers.
 - Amounts are in Vietnamese đồng only.
 - There is no password reset, because the server does not send email.
-- The server uses plain HTTP for local use. A deployed one would need HTTPS.
+- The server is for local use: plain HTTP and no limit on sign-in attempts. A deployed one would need both HTTPS and a limit.
+- Signing out without a connection signs out this device only. The server keeps the session until it expires after 30 days.
 - If the session expires while a form is open, saving returns to sign-in and the form is lost.
 - Not yet tried on a physical device or with VoiceOver. Xcode's accessibility audit was run on the simulators.
 
