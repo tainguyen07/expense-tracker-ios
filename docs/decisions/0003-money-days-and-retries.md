@@ -10,7 +10,7 @@ Three small choices decide whether the numbers in an expense app can be trusted:
 - The date of an expense is a calendar day, written as `2026-12-22`. A timestamp would move an expense to another day when the phone changes its time zone.
 - The app creates the id of an expense and saves it with `PUT /expenses/:id`. When an answer is lost and the user tries again, the server replaces the same expense instead of adding a second one.
 - `DELETE /expenses/:id` hides the expense and keeps its row. Saving the same expense again brings it back in its old place, so undo needs no request of its own.
-- `Expense` can only be created with valid values. The form and the server use the same initializer, so they cannot disagree about the rules.
+- `Expense` can only be created with valid values. The form and the server use the same initializer, so they agree on what is valid. Only the form stops a date in the future, because the server does not know which day it is for the user.
 
 ## Consequences
 

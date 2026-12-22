@@ -2,26 +2,42 @@
 
 An iPhone and iPad app for recording personal expenses, with a small Swift server that runs on your Mac.
 
-![The expense list, a filled form, input errors, a save without a connection and a list that may be out of date, on iPhone](docs/screenshots/expenses-iphone.png)
+[![Sign-up, the expense list, one expense, and filters on iPhone](docs/screenshots/overview-iphone.png)](docs/demo.mp4)
 
-## Requirements
+[Watch the demo](docs/demo.mp4) (97 seconds, sped up). There are more pictures in [docs/screenshots](docs/screenshots).
 
-- macOS 26 with Xcode 26 or later
-- An iOS 18 or later simulator
+## What it does
+
+- **Account**: register and sign in with an email and a password. Each person sees only their own expenses.
+- **Expenses**: add, edit and delete, with undo. Each has a title, amount, date and category, and can have a location and notes.
+- **Categories**: six to start with, and your own with a name, icon and colour.
+- **Finding things**: filter by date and category, sort by date or amount, and see the total of what is shown.
+- **Any screen**: iPhone and iPad, portrait and landscape, dark mode, and text up to the largest accessibility size.
+- **Failures**: each one says what happened and what to do next. A failed save keeps what you typed, and trying again never records an expense twice.
 
 ## Run
 
+You need a Mac with Xcode 26 or later and a simulator with iOS 18 or later.
+
 ```sh
+git clone https://github.com/tainguyen07/expense-tracker-ios.git
+cd expense-tracker-ios
 scripts/run.sh
 ```
 
-This starts the server and opens the app in an iPhone simulator. The first build takes a few minutes. For another device, add its name: `scripts/run.sh "iPad Pro"`.
+This starts the server and opens the app in an iPhone simulator. The first run took a little over two minutes on an M1 Mac that already had the packages in its cache. Without them, allow time for the download. For another device, add its name: `scripts/run.sh "iPad Pro"`.
 
-To run from Xcode, start the server yourself, then open `ExpenseTracker.xcodeproj` and press Run.
+Create an account with any email address in a valid format, such as `me@example.com`, and a password of at least 8 characters. Nothing is sent to that address. To look around first, tap **Explore Sample Data**, which needs neither an account nor the server.
+
+### From Xcode
+
+Start the server, then open `ExpenseTracker.xcodeproj` and press Run.
 
 ```sh
 swift run --package-path Server
 ```
+
+The server keeps its data in `expenses.sqlite`, in the folder you started it from. Stop the server and delete the file to start again.
 
 ### On your own iPhone
 
@@ -32,27 +48,72 @@ swift run --package-path Server
 
 The connection is plain HTTP, so use it only on a network you trust.
 
-## Checks
-
-```sh
-scripts/check.sh
-```
-
-This lints the code, builds every layer on its own, builds the app and runs the tests. CI runs the same script.
-
 ## Architecture
+
+SwiftUI with MVVM on top of Clean Architecture. Each layer is a Swift package, and `scripts/check.sh` builds them one by one, so an import in the wrong direction fails.
+
+```mermaid
+flowchart LR
+    App --> Features
+    App --> DataLayer
+    Features --> Domain
+    DataLayer --> Domain
+    DataLayer --> APIContract
+    Server --> APIContract
+    Server --> Domain
+```
 
 | Part | Role |
 | --- | --- |
 | `App` | Creates the dependencies and starts the first screen |
 | `Packages/Features` | SwiftUI screens and view models |
 | `Packages/Domain` | Entities, rules and the protocols the screens depend on |
-| `Packages/DataLayer` | HTTP client, Keychain storage and current place, behind the protocols of `Domain` |
+| `Packages/DataLayer` | HTTP client, Keychain storage, current place and the in-memory sample, behind the protocols of `Domain` |
 | `Packages/APIContract` | Request and response types shared by the app and the server |
-| `Server` | HTTP API |
+| `Server` | HTTP API built with Vapor and SQLite. It filters, sorts, pages and adds up totals |
 
-The reasons are in [docs/decisions](docs/decisions).
+Good places to start reading:
+
+- [`RootModel`](Packages/Features/Sources/Features/Root/RootModel.swift) decides between signing in, a real account and the sample.
+- [`ExpensesModel`](Packages/Features/Sources/Features/Expenses/ExpensesModel.swift) holds the list, its filter and its pages.
+- [`ExpenseRepository`](Packages/Domain/Sources/Domain/Expense/ExpenseRepository.swift) is the protocol that the HTTP client and the sample both implement.
+
+The reasons behind the main choices are in three short records:
+
+1. [Layers as Swift packages](docs/decisions/0001-layers-as-swift-packages.md)
+2. [A local Vapor server with SQLite](docs/decisions/0002-local-vapor-server.md)
+3. [Money, days and retries](docs/decisions/0003-money-days-and-retries.md)
+
+## Checks
+
+```sh
+scripts/check.sh
+```
+
+This lints the code, builds every layer on its own, builds the app and runs the tests, including the main flow with the sample data on an iPhone and an iPad simulator. CI runs the same script on every pull request. To run one part, name it: `scripts/check.sh domain`.
+
+Each screen was also driven on these simulators, and the pictures checked by eye:
+
+| Device | System | Covered |
+| --- | --- | --- |
+| iPhone 17e | iOS 26.5 | Every screen, both orientations, dark mode, largest text, server stopped during use |
+| iPad Pro 11-inch (M5) | iOS 26.5 | Every screen, both orientations, dark mode |
+| iPhone SE (3rd generation) | iOS 18.5 | The main screens |
+
+## Known limits
+
+- The app needs the server to load and save. Without a connection, the list stays as it was last loaded and a form keeps what you typed until the server answers.
+- Amounts are in Vietnamese đồng only.
+- There is no password reset, because the server does not send email.
+- The server is for local use: plain HTTP and no limit on sign-in attempts. A deployed one would need both HTTPS and a limit.
+- Signing out without a connection signs out this device only. The server keeps the session until it expires after 30 days.
+- If the session expires while a form is open, saving returns to sign-in and the form is lost.
+- Not yet tried on a physical device or with VoiceOver. Xcode's accessibility audit was run on the simulators.
 
 ## Coding agents
 
-Coding agents helped write this project. The rules they follow are in [AGENTS.md](AGENTS.md).
+Coding agents helped write this project. The rules they follow are in [AGENTS.md](AGENTS.md), and `scripts/check.sh` enforces the ones a script can check.
+
+## Copyright
+
+© 2026 tainguyen07. Shared so that the work can be reviewed. No open-source licence is granted.
