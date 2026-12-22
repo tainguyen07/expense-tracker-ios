@@ -3,6 +3,7 @@ import SwiftUI
 
 struct AccountView: View {
     let account: Account
+    let categories: CategoriesModel
     let signOut: () async -> Void
     @State private var isSigningOut = false
     @ScaledMetric private var pictureSize = 48
@@ -11,7 +12,20 @@ struct AccountView: View {
     var body: some View {
         NavigationStack {
             List {
+                if categories.hasFailedDelete, let failure = categories.failure {
+                    Section {
+                        RetryNotice(
+                            failure: failure.error, detail: failure.detail, retry: categories.retry)
+                    }
+                }
                 Section { signedIn }
+                Section {
+                    NavigationLink {
+                        CategoriesView(model: categories)
+                    } label: {
+                        Label("Categories", systemImage: "tag")
+                    }
+                }
                 Section {
                     Button(role: .destructive, action: leave) {
                         Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
@@ -32,9 +46,11 @@ struct AccountView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
+                    .disabled(categories.isDeleting)
                 }
             }
         }
+        .interactiveDismissDisabled(categories.isDeleting)
     }
 
     private var signedIn: some View {

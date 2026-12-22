@@ -3,14 +3,15 @@ import SwiftUI
 
 struct ExpensesView: View {
     @State private var model: ExpensesModel
+    @State private var categories: CategoriesModel
     @Environment(\.scenePhase) private var scenePhase
 
     private let account: Account
     private let signOut: () async -> Void
 
     init(
-        account: Account, expenses: any ExpenseRepository, places: any PlaceFinder,
-        signOut: @escaping () async -> Void
+        account: Account, expenses: any ExpenseRepository, categories: any CategoryRepository,
+        places: any PlaceFinder, signOut: @escaping () async -> Void
     ) {
         self.account = account
         self.signOut = signOut
@@ -18,6 +19,7 @@ struct ExpensesView: View {
             initialValue: ExpensesModel(expenses: expenses, places: places) {
                 CalendarDay(.now, in: .current)
             })
+        _categories = State(initialValue: CategoriesModel(categories: categories))
     }
 
     var body: some View {
@@ -48,7 +50,7 @@ struct ExpensesView: View {
             ExpenseFormView(model: form, onSave: model.show)
         }
         .sheet(isPresented: $model.isShowingAccount, onDismiss: reload) {
-            AccountView(account: account, signOut: signOut)
+            AccountView(account: account, categories: categories, signOut: signOut)
         }
         .alert(
             failureTitle, isPresented: isShowingFailure, presenting: model.failureToShow

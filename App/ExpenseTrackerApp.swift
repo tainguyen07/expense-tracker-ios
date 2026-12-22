@@ -23,6 +23,7 @@ struct ExpenseTrackerApp: App {
             RootView(
                 accounts: accounts,
                 expenses: RemoteExpenseRepository(accounts: accounts),
+                categories: RemoteCategoryRepository(accounts: accounts),
                 places: CurrentPlaceFinder()
             )
         }
