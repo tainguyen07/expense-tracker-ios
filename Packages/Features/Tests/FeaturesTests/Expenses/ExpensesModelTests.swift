@@ -171,11 +171,12 @@ struct ExpensesModelTests {
             id: lunch.id, title: "Late lunch", amount: Money(minorUnits: 90_000), category: .food,
             day: .monday)
 
+        model.openedID = lunch.id
         isOffline.withLock { $0 = true }
         model.show(edited, isNew: false)
         await model.load()
 
-        #expect(model.expense(lunch.id) == edited)
+        #expect(model.opened == edited)
         #expect(model.days.map(\.expenses) == [[taxi], [edited]])
         #expect(model.list?.total == Money(minorUnits: 152_000))
     }
@@ -199,6 +200,7 @@ struct ExpensesModelTests {
                 return .stub(lunch)
             })
         await model.load()
+        model.openedID = lunch.id
 
         async let refresh: Void = model.load()
         for await _ in arrived {}
@@ -206,6 +208,6 @@ struct ExpensesModelTests {
         release.finish()
         await refresh
 
-        #expect(model.expense(lunch.id) == edited)
+        #expect(model.opened == edited)
     }
 }

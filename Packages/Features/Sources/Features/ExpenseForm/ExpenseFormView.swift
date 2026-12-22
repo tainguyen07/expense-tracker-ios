@@ -15,37 +15,50 @@ struct ExpenseFormView: View {
     @State private var isPickingDay = false
     @State private var isDiscarding = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var height
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
             ScrollViewReader { scroll in
-                Form {
-                    if let failure = model.failure {
-                        Section {
-                            FailureBanner(message: "\(failure.message) Your changes are still here.") {
-                                Button("Try Again", action: save)
+                amountLayout {
+                    if !typeSize.isAccessibilitySize {
+                        amountField
+                            .padding(.horizontal)
+                            .containerRelativeFrame(.horizontal) { width, _ in
+                                isLandscapePhone ? width * 0.4 : width
                             }
-                            .listRowInsets(EdgeInsets())
-                            .id(Self.failureID)
-                        }
                     }
-                    Section {
-                        AmountField(amount: $model.draft.amount, problem: model.problems.amount)
-                            .focused($focus, equals: .amount)
-                            .listRowBackground(Color.clear)
-                    }
-                    Section {
-                        textRow("Title", problem: model.problems.title, field: .title) {
-                            TextField("Title", text: $model.draft.title, prompt: Text("Required"))
+                    Form {
+                        if let failure = model.failure {
+                            Section {
+                                FailureBanner(message: "\(failure.message) Your changes are still here.") {
+                                    Button("Try Again", action: save)
+                                }
+                                .listRowInsets(EdgeInsets())
+                                .id(Self.failureID)
+                            }
                         }
-                        categoryRow
-                        dayRow
-                        locationRow
-                        notesRow.id(Field.notes)
+                        if typeSize.isAccessibilitySize {
+                            Section { amountField.id(Field.amount) }
+                        }
+                        Section {
+                            textRow("Title", problem: model.problems.title, field: .title) {
+                                TextField("Title", text: $model.draft.title, prompt: Text("Required"))
+                            }
+                            categoryRow
+                            dayRow
+                            locationRow
+                            notesRow.id(Field.notes)
+                        }
                     }
                 }
+                .background(Color(.systemGroupedBackground))
                 .onChange(of: model.draft.notes) {
                     if focus == .notes { scroll.scrollTo(Field.notes, anchor: .bottom) }
+                }
+                .onChange(of: model.problems) { _, problems in
+                    if let field = problems.firstField { scroll.scrollTo(field) }
                 }
                 .onChange(of: model.failure) { _, failure in
                     if failure != nil { withAnimation { scroll.scrollTo(Self.failureID, anchor: .top) } }
@@ -76,6 +89,17 @@ struct ExpenseFormView: View {
         .onAppear {
             if !model.isEditing { focus = .amount }
         }
+    }
+
+    private var amountField: some View {
+        AmountField(amount: $model.draft.amount, problem: model.problems.amount)
+            .focused($focus, equals: .amount)
+    }
+
+    private var isLandscapePhone: Bool { height == .compact }
+
+    private var amountLayout: AnyLayout {
+        isLandscapePhone ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
     }
 
     private var discardQuestion: LocalizedStringKey {
@@ -132,10 +156,13 @@ struct ExpenseFormView: View {
                     Image(systemName: "location")
                         .opacity(model.isFindingPlace ? 0 : 1)
                         .overlay { if model.isFindingPlace { ProgressView() } }
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.borderless)
                 .disabled(model.isFindingPlace)
                 .accessibilityLabel("Use Current Location")
+                .padding(.vertical, -12)
             }
             if let failure = model.placeFailure { PlaceFailureNote(failure: failure) }
         }
@@ -159,10 +186,10 @@ struct ExpenseFormView: View {
         @ViewBuilder content: () -> some View
     ) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
+            AdaptiveStack(alignment: .firstTextBaseline) {
                 Text(label).accessibilityHidden(true)
                 content()
-                    .multilineTextAlignment(.trailing)
+                    .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
                     .accessibilityLabel(label)
                     .focused($focus, equals: field)
             }
@@ -171,6 +198,7 @@ struct ExpenseFormView: View {
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         .contentShape(.rect)
         .onTapGesture { focus = field }
+        .id(field)
     }
 
     private func save() {

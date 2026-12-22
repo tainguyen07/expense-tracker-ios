@@ -3,8 +3,7 @@ import SwiftUI
 
 struct ExpenseDetailView: View {
     let model: ExpensesModel
-    @State var expense: Expense
-    @Environment(\.dismiss) private var dismiss
+    let expense: Expense
 
     var body: some View {
         List {
@@ -27,14 +26,15 @@ struct ExpenseDetailView: View {
         }
         .listSectionSpacing(.compact)
         .contentMargins(.top, 8, for: .scrollContent)
+        .scrollContentBackground(.hidden)
+        .frame(maxWidth: 520)
+        .frame(maxWidth: .infinity)
+        .background(Color(.systemGroupedBackground))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             Button("Edit") { model.form = model.edit(expense) }
                 .fontWeight(.semibold)
                 .foregroundStyle(Color.accentColor)
-        }
-        .onChange(of: model.expense(expense.id)) { _, latest in
-            if let latest { expense = latest }
         }
     }
 
@@ -65,7 +65,6 @@ struct ExpenseDetailView: View {
     }
 
     private func delete() {
-        dismiss()
         Task { await model.delete(expense) }
     }
 }

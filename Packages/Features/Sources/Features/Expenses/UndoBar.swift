@@ -6,9 +6,8 @@ struct UndoBar: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
 
     var body: some View {
-        HStack {
-            Text("Expense deleted")
-            Spacer()
+        AdaptiveStack {
+            Text("Expense deleted").frame(maxWidth: .infinity, alignment: .leading)
             Button("Undo", action: undo)
                 .fontWeight(.bold)
                 .foregroundStyle(Color(.undo))
