@@ -8,7 +8,7 @@ enum Entrypoint {
 
         let app = try await Application.make(environment)
         do {
-            try configure(app)
+            try await configure(app, database: .file(Environment.get("DATABASE_PATH") ?? "expenses.sqlite"))
             try await app.execute()
         } catch {
             app.logger.report(error: error)

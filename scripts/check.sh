@@ -25,6 +25,10 @@ check_domain() {
     swift test --package-path Packages/Domain -Xswiftc -warnings-as-errors
 }
 
+check_contract() {
+    swift build --package-path Packages/APIContract -Xswiftc -warnings-as-errors
+}
+
 # Built outside the app, where a module missing from Package.swift cannot be found.
 check_features() {
     (cd Packages/Features && build_for_simulator -scheme Features -derivedDataPath ../../.build/features)
@@ -38,7 +42,7 @@ check_server() {
     swift test --package-path Server
 }
 
-[ $# -gt 0 ] || set -- lint purity domain features app server
+[ $# -gt 0 ] || set -- lint purity domain contract features app server
 
 pids=()
 for name in "$@"; do

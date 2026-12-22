@@ -23,7 +23,7 @@ jobs:
         include:
           - name: Packages
             os: ubuntu-24.04
-            checks: lint purity domain
+            checks: lint purity domain contract
           - name: Server
             os: ubuntu-24.04
             checks: server
