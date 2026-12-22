@@ -8,8 +8,13 @@ struct AuthView: View {
     @State private var visiblePassword = PasswordInput.Field.hidden
 
     private let sessionEnded: Bool
+    private let explore: () -> Void
 
-    init(mode: AuthModel.Mode, sessionEnded: Bool = false, accounts: any AccountRepository) {
+    init(
+        mode: AuthModel.Mode, sessionEnded: Bool = false, accounts: any AccountRepository,
+        explore: @escaping () -> Void
+    ) {
+        self.explore = explore
         self.sessionEnded = sessionEnded
         _model = State(initialValue: AuthModel(mode: mode, accounts: accounts))
     }
@@ -29,6 +34,7 @@ struct AuthView: View {
                 passwordField
                 submitButton
                 modeSwitch
+                exploreButton
             }
             .frame(maxWidth: 440)
             .padding(24)
@@ -96,6 +102,16 @@ struct AuthView: View {
         }
         .font(.subheadline)
         .frame(maxWidth: .infinity)
+        .disabled(model.isSubmitting)
+    }
+
+    private var exploreButton: some View {
+        Button(action: explore) {
+            Text("Explore Sample Data")
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(.rect)
+        }
         .disabled(model.isSubmitting)
     }
 

@@ -21,11 +21,19 @@
 			remoteGlobalIDString = 368EEAA8F71D418B351158E0;
 			remoteInfo = ExpenseTracker;
 		};
+		BB1E666ECEA47DB3D5FD62E9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6F0F5C4496C6F39A64CD6AE5 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 368EEAA8F71D418B351158E0;
+			remoteInfo = ExpenseTracker;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		B9B0433BB66F1F3BF2A807DC /* ExpenseTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ExpenseTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C9B05A998E4853C5BF1CB48E /* ExpenseTrackerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ExpenseTrackerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		02CFC0B2D6FF35F661249E52 /* ExpenseTrackerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ExpenseTrackerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5B923CBADEDD53419466E839 /* APIContract */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = APIContract; sourceTree = "<group>"; };
 		5925923759CC0FC3C54120B3 /* DataLayer */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = DataLayer; sourceTree = "<group>"; };
 		2FC3FED16CB6EB901371DE52 /* Domain */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = Domain; sourceTree = "<group>"; };
@@ -56,6 +64,11 @@
 			path = AppTests;
 			sourceTree = "<group>";
 		};
+		3B4B38EC8978304268C197BD /* UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = UITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -77,6 +90,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D38042F14E201FBBBB326CC3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -86,6 +106,7 @@
 				3936C979D0F66674DB7B83B6 /* App */,
 				A5AB5EBEAAB7249E481359B4 /* AppTests */,
 				2139C218B699A7AAEF4ED3F7 /* Packages */,
+				3B4B38EC8978304268C197BD /* UITests */,
 				B57EFCF0FB7A944A746AA64E /* Products */,
 			);
 			sourceTree = "<group>";
@@ -95,6 +116,7 @@
 			children = (
 				B9B0433BB66F1F3BF2A807DC /* ExpenseTracker.app */,
 				C9B05A998E4853C5BF1CB48E /* ExpenseTrackerTests.xctest */,
+				02CFC0B2D6FF35F661249E52 /* ExpenseTrackerUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -161,6 +183,26 @@
 			productReference = C9B05A998E4853C5BF1CB48E /* ExpenseTrackerTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		E3C8BAE5449F1063BCDE7DC7 /* ExpenseTrackerUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7612C21F7955F8E3430A61FD /* Build configuration list for PBXNativeTarget "ExpenseTrackerUITests" */;
+			buildPhases = (
+				8D1C3F6B72B52B27A2554B53 /* Sources */,
+				D38042F14E201FBBBB326CC3 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				087537F1C22D8D0EC2ABE18D /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				3B4B38EC8978304268C197BD /* UITests */,
+			);
+			name = ExpenseTrackerUITests;
+			productName = ExpenseTrackerUITests;
+			productReference = 02CFC0B2D6FF35F661249E52 /* ExpenseTrackerUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -191,6 +233,7 @@
 			targets = (
 				368EEAA8F71D418B351158E0 /* ExpenseTracker */,
 				1E64D426FDEF10D396724107 /* ExpenseTrackerTests */,
+				E3C8BAE5449F1063BCDE7DC7 /* ExpenseTrackerUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -220,6 +263,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8D1C3F6B72B52B27A2554B53 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -227,6 +277,11 @@
 			isa = PBXTargetDependency;
 			target = 368EEAA8F71D418B351158E0 /* ExpenseTracker */;
 			targetProxy = 660E2FE8F66F2DCDDCA40F46 /* PBXContainerItemProxy */;
+		};
+		087537F1C22D8D0EC2ABE18D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 368EEAA8F71D418B351158E0 /* ExpenseTracker */;
+			targetProxy = BB1E666ECEA47DB3D5FD62E9 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -333,6 +388,28 @@
 			};
 			name = Release;
 		};
+		600BC8836205F86A2E895E8F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.tainguyen07.ExpenseTrackerUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = ExpenseTracker;
+			};
+			name = Debug;
+		};
+		4CA94490C843F81A6FC7A0CD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.tainguyen07.ExpenseTrackerUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = ExpenseTracker;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -359,6 +436,15 @@
 			buildConfigurations = (
 				7D7FB214F8B984FB835EC2A4 /* Debug */,
 				74AE337CC9B25E538C8A64AA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7612C21F7955F8E3430A61FD /* Build configuration list for PBXNativeTarget "ExpenseTrackerUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				600BC8836205F86A2E895E8F /* Debug */,
+				4CA94490C843F81A6FC7A0CD /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

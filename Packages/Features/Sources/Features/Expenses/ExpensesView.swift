@@ -9,27 +9,30 @@ struct ExpensesView: View {
     @Environment(\.verticalSizeClass) private var height
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private let account: Account
-    private let signOut: () async -> Void
+    private let account: Account?
+    private let leave: () async -> Void
 
     init(
-        account: Account, expenses: any ExpenseRepository, categories: any CategoryRepository,
-        places: any PlaceFinder, signOut: @escaping () async -> Void
+        account: Account?, repositories: Repositories, places: any PlaceFinder,
+        leave: @escaping () async -> Void
     ) {
         self.account = account
-        self.signOut = signOut
+        self.leave = leave
         _model = State(
-            initialValue: ExpensesModel(expenses: expenses, places: places) {
+            initialValue: ExpensesModel(expenses: repositories.expenses, places: places) {
                 CalendarDay(.now, in: .current)
             })
-        _categories = State(initialValue: CategoriesModel(categories: categories))
+        _categories = State(initialValue: CategoriesModel(categories: repositories.categories))
     }
 
     var body: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
-            ExpenseListView(placement: placement, model: model, categories: categories, load: load)
-                .navigationSplitViewColumnWidth(min: 340, ideal: 380, max: 420)
-                .toolbar(removing: .sidebarToggle)
+            ExpenseListView(
+                placement: placement, model: model, categories: categories, load: load,
+                leaveSample: account == nil ? leave : nil
+            )
+            .navigationSplitViewColumnWidth(min: 340, ideal: 380, max: 420)
+            .toolbar(removing: .sidebarToggle)
         } detail: {
             if let expense = model.opened {
                 ExpenseDetailView(model: model, expense: expense).id(expense.id)
@@ -57,7 +60,7 @@ struct ExpensesView: View {
             }
         }
         .sheet(isPresented: $model.isShowingAccount, onDismiss: reload) {
-            AccountView(account: account, categories: categories, signOut: signOut)
+            AccountView(account: account, categories: categories, leave: leave)
         }
         .alert(
             failureTitle, isPresented: isShowingFailure, presenting: model.failureToShow
