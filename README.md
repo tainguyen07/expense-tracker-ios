@@ -17,7 +17,7 @@ An iPhone and iPad app for recording personal expenses, with a small Swift serve
 
 ## Run
 
-You need a Mac with Xcode 26 or later and a simulator with iOS 18 or later.
+You need a Mac with Xcode 26 or later and a simulator with iOS 18 or later. The checks were run with Xcode 26.6 and 27.3.
 
 ```sh
 git clone https://github.com/tainguyen07/expense-tracker-ios.git
