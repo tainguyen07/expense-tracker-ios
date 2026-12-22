@@ -156,10 +156,13 @@ struct ExpenseFormView: View {
                     Image(systemName: "location")
                         .opacity(model.isFindingPlace ? 0 : 1)
                         .overlay { if model.isFindingPlace { ProgressView() } }
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.borderless)
                 .disabled(model.isFindingPlace)
                 .accessibilityLabel("Use Current Location")
+                .padding(.vertical, -12)
             }
             if let failure = model.placeFailure { PlaceFailureNote(failure: failure) }
         }
