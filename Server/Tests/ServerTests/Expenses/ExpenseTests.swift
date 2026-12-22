@@ -105,6 +105,53 @@ struct ExpenseTests {
         }
     }
 
+    @Test func aDeletedExpenseComesBackInItsPlaceWhenItIsSavedAgain() async throws {
+        try await withServer { app in
+            let minh = try await app.signUp("minh@example.com")
+            _ = try await minh.save(id, .stub(title: "Lunch", amount: 85_000))
+            _ = try await minh.save(UUID(), .stub(title: "Coffee", amount: 45_000))
+
+            #expect(try await minh.delete(id).status == .noContent)
+            let shorter = try await minh.list()
+            #expect(shorter.expenses.map(\.title) == ["Coffee"])
+            #expect(shorter.total == 45_000)
+            #expect(shorter.count == 1)
+
+            _ = try await minh.save(id, .stub(title: "Lunch", amount: 85_000))
+            let restored = try await minh.list()
+            #expect(restored.expenses.map(\.title) == ["Coffee", "Lunch"])
+            #expect(restored.total == 130_000)
+        }
+    }
+
+    @Test func deletingAgainIsNotAnError() async throws {
+        try await withServer { app in
+            let minh = try await app.signUp("minh@example.com")
+            _ = try await minh.save(id, .stub())
+
+            let statuses = [
+                try await minh.delete(id).status, try await minh.delete(id).status,
+                try await minh.delete(UUID()).status,
+            ]
+
+            #expect(statuses == [.noContent, .noContent, .noContent])
+        }
+    }
+
+    @Test func deletesOnlyTheExpenseOfTheUser() async throws {
+        try await withServer { app in
+            let minh = try await app.signUp("minh@example.com")
+            let lan = try await app.signUp("lan@example.com")
+            _ = try await minh.save(id, .stub(title: "Lunch"))
+            _ = try await lan.save(id, .stub(title: "Taxi"))
+
+            _ = try await lan.delete(id)
+
+            #expect(try await minh.list().expenses.map(\.title) == ["Lunch"])
+            #expect(try await lan.list().count == 0)
+        }
+    }
+
     @Test func savesTheLongestNotesInAnyScript() async throws {
         let notes = String(repeating: "👨‍👩‍👧‍👦", count: Expense.maximumNotesLength)
         try await withServer { app in
@@ -141,9 +188,10 @@ struct ExpenseTests {
 
             let answers = [
                 try await stranger.save(id, .stub()), try await stranger.send(.GET, "expenses"),
+                try await stranger.delete(id),
             ]
 
-            #expect(answers.map(\.status) == [.unauthorized, .unauthorized])
+            #expect(answers.map(\.status) == [.unauthorized, .unauthorized, .unauthorized])
         }
     }
 }

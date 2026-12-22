@@ -20,6 +20,10 @@ struct Client {
         try await send(.PUT, "expenses/\(id)") { try $0.content.encode(expense) }
     }
 
+    func delete(_ id: UUID) async throws -> TestingHTTPResponse {
+        try await send(.DELETE, "expenses/\(id)")
+    }
+
     func list() async throws -> ExpenseListResponse {
         try await send(.GET, "expenses").content.decode(ExpenseListResponse.self)
     }
