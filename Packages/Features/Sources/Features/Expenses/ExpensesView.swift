@@ -62,7 +62,9 @@ struct ExpensesView: View {
             FilterView(model: model, categories: categories)
         }
         .sheet(item: $model.form, onDismiss: reload) { form in
-            ExpenseFormView(model: form, categories: categories, onSave: model.show)
+            ExpenseFormView(model: form, categories: categories) {
+                model.show($0, isNew: !form.isEditing)
+            }
         }
         .sheet(isPresented: $model.isShowingAccount, onDismiss: reload) {
             AccountView(account: account, categories: categories, signOut: signOut)

@@ -20,8 +20,8 @@ struct ExpenseFormViewTests {
             released = form
             window.rootViewController = UIHostingController(
                 rootView: ExpenseFormView(
-                    model: form, categories: CategoriesModel(categories: StubCategories()),
-                    onSave: expenses.show))
+                    model: form, categories: CategoriesModel(categories: StubCategories())
+                ) { expenses.show($0, isNew: !form.isEditing) })
             window.isHidden = false
             window.layoutIfNeeded()
             await form.findPlace()

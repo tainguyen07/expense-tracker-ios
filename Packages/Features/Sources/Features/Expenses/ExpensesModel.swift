@@ -152,9 +152,10 @@ final class ExpensesModel {
         filter.categories.formIntersection(categories.map(\.id))
     }
 
-    func show(_ saved: Expense) {
+    func show(_ saved: Expense, isNew: Bool) {
         latestLoad += 1
         lastSaved = saved
+        if isNew { filter.widen(toShow: saved, today: today) }
         if let list = loaded?.list { loaded?.list = list.replacing(saved) }
     }
 

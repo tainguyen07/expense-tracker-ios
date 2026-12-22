@@ -19,6 +19,11 @@ struct ExpenseFilter: Equatable {
         categories.formSymmetricDifference([category])
     }
 
+    mutating func widen(toShow expense: Expense, today: CalendarDay) {
+        if let days = query(today: today).days, !days.contains(expense.day) { period = .all }
+        if !categories.contains(expense.category.id) { categories = [] }
+    }
+
     func query(today: CalendarDay, calendar: Calendar = .current) -> ExpenseQuery {
         ExpenseQuery(days: days(around: today, in: calendar), categories: categories, order: order)
     }

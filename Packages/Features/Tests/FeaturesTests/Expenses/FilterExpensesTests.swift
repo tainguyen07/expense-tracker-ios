@@ -108,14 +108,41 @@ struct FilterExpensesTests {
         #expect(model.failureToShow == .delete(lunch, .serverUnreachable))
     }
 
-    @Test func editingAnExpenseThatHasLeftTheListShowsTheLastVersion() async throws {
+    @Test func aNewExpenseOutsideTheFilterWidensIt() async {
+        let model = await loadedModel(FakeServer(lunch, taxi, oldCinema))
+        model.filter.categories = [ExpenseCategory.food.id]
+        await model.load()
+
+        model.show(oldCinema, isNew: true)
+
+        #expect(model.filter == ExpenseFilter(period: .all))
+    }
+
+    @Test func aNewExpenseInsideTheFilterKeepsIt() async {
+        let model = await loadedModel(FakeServer(taxi))
+        model.filter.categories = [ExpenseCategory.food.id]
+
+        model.show(lunch, isNew: true)
+
+        #expect(model.filter == ExpenseFilter(categories: [ExpenseCategory.food.id]))
+    }
+
+    @Test func anEditThatLeavesTheFilterKeepsIt() async throws {
+        let model = await loadedModel(FakeServer(lunch))
+
+        model.show(try .stub("Lunch", 85_000, id: lunch.id, on: oldCinema.day), isNew: false)
+
+        #expect(model.filter == ExpenseFilter())
+    }
+
+    @Test func editingAnExpenseThatHasLeftTheListKeepsTheFilterAndShowsTheLastVersion() async throws {
         let server = FakeServer(lunch, taxi)
         let model = await loadedModel(server)
         for title in ["Old lunch", "Older lunch"] {
             let edited = try Expense.stub(title, 85_000, id: lunch.id, on: oldCinema.day)
             server.expenses = [taxi, edited]
 
-            model.show(edited)
+            model.show(edited, isNew: false)
             await model.load()
 
             #expect(model.list == .stub(taxi))
