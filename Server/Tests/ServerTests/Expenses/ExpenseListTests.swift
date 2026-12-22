@@ -97,6 +97,31 @@ struct ExpenseListTests {
         }
     }
 
+    @Test func neverRepeatsAnExpenseSavedByAClockFinerThanTheDatabase() async throws {
+        try await withServer { app in
+            let minh = try await app.signUp("minh@example.com")
+            let userID = try #require(try await User.query(on: app.db).first()).requireID()
+            let day = try #require(CalendarDay("2026-12-22"))
+            for step in 0..<8 {
+                let expense = try Expense(
+                    id: UUID(), title: "\(step)", amount: Money(minorUnits: 1), category: .food, day: day)
+                let createdAt = Date(timeIntervalSinceReferenceDate: 800_000_000 + Double(step) * 1.000_000_3)
+                try await ExpenseRecord(expense, userID: userID, createdAt: createdAt)
+                    .createOrReplace(on: app.db)
+            }
+
+            var titles: [String] = []
+            var next: String?
+            repeat {
+                let page = try await minh.list(ExpenseListRequest(after: next, limit: 1))
+                titles += page.expenses.map(\.title)
+                next = page.next
+            } while next != nil && titles.count < 20
+
+            #expect(titles == ["7", "6", "5", "4", "3", "2", "1", "0"])
+        }
+    }
+
     @Test func continuesAfterAnExpenseThatWasDeletedMeanwhile() async throws {
         try await withExpenses { minh in
             let first = try await minh.list(ExpenseListRequest(limit: 2))
