@@ -64,6 +64,17 @@ struct RemoteExpenseRepositoryTests {
         #expect(body.notes == "With Linh")
     }
 
+    @Test func deletesByID() async throws {
+        let server = StubServer(.status(204))
+
+        try await RemoteExpenseRepository(accounts: accounts(server)).delete(lunch.id)
+
+        let request = try #require(server.requests.first)
+        #expect(request.httpMethod == "DELETE")
+        #expect(request.url?.path() == "/expenses/\(lunch.id)")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer secret")
+    }
+
     @Test(arguments: [
         (StubServer.Answer.offline, ExpenseError.serverUnreachable),
         (.status(500), .unexpectedResponse),
@@ -73,6 +84,7 @@ struct RemoteExpenseRepositoryTests {
 
         await #expect(throws: expected) { try await expenses.list() }
         await #expect(throws: expected) { try await expenses.save(lunch) }
+        await #expect(throws: expected) { try await expenses.delete(lunch.id) }
     }
 
     @Test func refusesAListItCannotRead() async throws {

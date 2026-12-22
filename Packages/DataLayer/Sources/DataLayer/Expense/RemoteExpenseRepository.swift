@@ -24,6 +24,10 @@ public struct RemoteExpenseRepository: ExpenseRepository {
         _ = try await send("PUT", "expenses/\(expense.id)", body: body)
     }
 
+    public func delete(_ id: Expense.ID) async throws(ExpenseError) {
+        _ = try await send("DELETE", "expenses/\(id)")
+    }
+
     private func send(
         _ method: String, _ path: String, body: Data? = nil
     ) async throws(ExpenseError) -> Data {

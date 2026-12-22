@@ -10,4 +10,8 @@ extension CalendarDay {
         let style = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
         return noon(in: .current).formatted(isThisYear ? style : style.year())
     }
+
+    var date: String {
+        noon(in: .current).formatted(.dateTime.day().month().year())
+    }
 }

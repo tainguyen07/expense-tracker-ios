@@ -37,6 +37,8 @@ final class ExpenseRecord: Model, @unchecked Sendable {
     @Field(key: "location") var location: String
     @Field(key: "notes") var notes: String
     @Field(key: "created_at") var createdAt: Date
+    // A deleted expense keeps its row, so saving it again puts it back in its old place.
+    @Timestamp(key: "deleted_at", on: .delete) var deletedAt: Date?
 
     init() {}
 
@@ -60,6 +62,7 @@ final class ExpenseRecord: Model, @unchecked Sendable {
             .onConflict(with: ["user_id", "id"]) { update in
                 ["title", "amount", "category_id", "day", "location", "notes"]
                     .reduce(update) { $0.set(excludedValueOf: $1) }
+                    .set("deleted_at", to: SQLLiteral.null)
             }
             .run()
     }
@@ -95,5 +98,15 @@ struct CreateExpenses: AsyncMigration {
 
     func revert(on database: any Database) async throws {
         try await database.schema(ExpenseRecord.schema).delete()
+    }
+}
+
+struct AddDeletionToExpenses: AsyncMigration {
+    func prepare(on database: any Database) async throws {
+        try await database.schema(ExpenseRecord.schema).field("deleted_at", .datetime).update()
+    }
+
+    func revert(on database: any Database) async throws {
+        try await database.schema(ExpenseRecord.schema).deleteField("deleted_at").update()
     }
 }

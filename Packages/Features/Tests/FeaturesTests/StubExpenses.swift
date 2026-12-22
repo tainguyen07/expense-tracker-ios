@@ -22,6 +22,10 @@ final class StubExpenses: ExpenseRepository {
         received.withLock { $0.append(expense) }
         _ = try await answer()
     }
+
+    func delete(_ id: Expense.ID) async throws(ExpenseError) {
+        _ = try await answer()
+    }
 }
 
 extension ExpenseList {

@@ -146,4 +146,66 @@ struct ExpensesModelTests {
 
         #expect(model.newExpense().draft.day == .tuesday)
     }
+
+    @Test func editsTheExpenseThatWasOpened() async throws {
+        let lunch = try Expense.stub("Lunch", 85_000, on: .monday)
+        let expenses = StubExpenses()
+
+        let form = model(expenses).edit(lunch)
+
+        #expect(form.isEditing)
+        #expect(await form.save() == lunch)
+    }
+
+    @Test func showsASavedEditOnItsNewDayWhenTheListCannotReload() async throws {
+        let lunch = try Expense.stub("Lunch", 85_000, on: .tuesday)
+        let taxi = try Expense.stub("Taxi", 62_000, on: .tuesday)
+        let isOffline = Mutex(false)
+        let model = model(
+            StubExpenses { () throws(ExpenseError) in
+                if isOffline.withLock({ $0 }) { throw .serverUnreachable }
+                return .stub(lunch, taxi)
+            })
+        await model.load()
+        let edited = try Expense(
+            id: lunch.id, title: "Late lunch", amount: Money(minorUnits: 90_000), category: .food,
+            day: .monday)
+
+        isOffline.withLock { $0 = true }
+        model.show(edited)
+        await model.load()
+
+        #expect(model.expense(lunch.id) == edited)
+        #expect(model.days.map(\.expenses) == [[taxi], [edited]])
+        #expect(model.list?.total == Money(minorUnits: 152_000))
+    }
+
+    @Test(.timeLimit(.minutes(1))) func anOldAnswerDoesNotHideASavedEdit() async throws {
+        let lunch = try Expense.stub("Lunch", 85_000, on: .tuesday)
+        let edited = try Expense(
+            id: lunch.id, title: "Late lunch", amount: lunch.amount, category: .food, day: lunch.day)
+        let (released, release) = AsyncStream.makeStream(of: Void.self)
+        let (arrived, arrive) = AsyncStream.makeStream(of: Void.self)
+        let calls = Mutex(0)
+        let model = model(
+            StubExpenses {
+                let isFirst = calls.withLock { calls in
+                    calls += 1
+                    return calls == 1
+                }
+                guard !isFirst else { return .stub(lunch) }
+                arrive.finish()
+                for await _ in released {}
+                return .stub(lunch)
+            })
+        await model.load()
+
+        async let refresh: Void = model.load()
+        for await _ in arrived {}
+        model.show(edited)
+        release.finish()
+        await refresh
+
+        #expect(model.expense(lunch.id) == edited)
+    }
 }

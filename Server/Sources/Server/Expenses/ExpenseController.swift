@@ -10,6 +10,7 @@ struct ExpenseController: RouteCollection {
         expenses.get(use: list)
         // 1,000 characters of notes can be 25 KB of emoji, more than the default limit of 16 KB.
         expenses.on(.PUT, ":id", body: .collect(maxSize: "64kb"), use: save)
+        expenses.delete(":id", use: delete)
     }
 
     @Sendable private func list(_ request: Request) async throws -> ExpenseListResponse {
@@ -52,6 +53,16 @@ struct ExpenseController: RouteCollection {
         } catch is ExpenseProblems {
             throw Abort(.unprocessableEntity, reason: "The title, amount, location or notes are not valid.")
         }
+        return .noContent
+    }
+
+    @Sendable private func delete(_ request: Request) async throws -> HTTPStatus {
+        let userID = try request.auth.require(UserSession.self).$user.id
+        let id = try request.parameters.require("id", as: UUID.self)
+        try await ExpenseRecord.query(on: request.db)
+            .filter(\.$id.$user.$id == userID)
+            .filter(\.$id.$expenseID == id)
+            .delete()
         return .noContent
     }
 }

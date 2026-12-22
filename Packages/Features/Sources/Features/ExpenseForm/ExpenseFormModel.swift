@@ -14,45 +14,50 @@ final class ExpenseFormModel: Identifiable {
     private(set) var isFindingPlace = false
     private(set) var placeFailure: PlaceError?
 
-    private let expenseID = UUID()
+    let isEditing: Bool
+
+    private let expenseID: Expense.ID
     private let original: ExpenseDraft
     private let expenses: any ExpenseRepository
     private let places: any PlaceFinder
     private let currentDay: () -> CalendarDay
 
     init(
-        expenses: any ExpenseRepository, places: any PlaceFinder,
+        editing expense: Expense? = nil, expenses: any ExpenseRepository, places: any PlaceFinder,
         currentDay: @escaping () -> CalendarDay
     ) {
         self.expenses = expenses
         self.places = places
         self.currentDay = currentDay
-        original = ExpenseDraft(day: currentDay())
+        isEditing = expense != nil
+        expenseID = expense?.id ?? UUID()
+        original = expense.map(ExpenseDraft.init) ?? ExpenseDraft(day: currentDay())
         draft = original
     }
 
     var today: CalendarDay { currentDay() }
+    var latestDay: CalendarDay { max(today, original.day) }
     var hasChanges: Bool { draft != original }
 
-    func save() async -> Bool {
-        guard !isSaving else { return false }
+    func save() async -> Expense? {
+        guard !isSaving else { return nil }
         failure = nil
         let expense: Expense
         do {
             expense = try draft.expense(id: expenseID)
         } catch {
             problems = error
-            return false
+            return nil
         }
 
         isSaving = true
         defer { isSaving = false }
         do {
             try await expenses.save(expense)
-            return true
+            return expense
         } catch {
             failure = error
-            return false
+            return nil
         }
     }
 

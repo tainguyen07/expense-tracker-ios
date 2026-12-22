@@ -3,7 +3,6 @@ import SwiftUI
 
 struct ExpensesView: View {
     @State private var model: ExpensesModel
-    @State private var form: ExpenseFormModel?
     @Environment(\.scenePhase) private var scenePhase
 
     private let account: Account
@@ -24,18 +23,55 @@ struct ExpensesView: View {
     var body: some View {
         NavigationStack {
             content
+                .safeAreaInset(edge: .bottom) {
+                    if let expense = model.deleted, model.failedChange == nil {
+                        UndoBar(undo: undoDelete, expire: model.forgetDeleted)
+                            .id(expense.id)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .animation(.default, value: model.deleted)
                 .background(Color(.systemGroupedBackground))
                 .navigationTitle("Expenses")
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { accountMenu }
                     ToolbarItem(placement: .topBarTrailing) { addButton }
                 }
+                .navigationDestination(for: Expense.self) { expense in
+                    ExpenseDetailView(model: model, expense: expense)
+                }
         }
         .task(id: scenePhase) {
             if scenePhase == .active { await model.load() }
         }
-        .sheet(item: $form, onDismiss: reload) { form in
-            ExpenseFormView(model: form)
+        .sheet(item: $model.form, onDismiss: reload) { form in
+            ExpenseFormView(model: form, onSave: model.show)
+        }
+        .alert(
+            failureTitle, isPresented: isShowingFailure, presenting: model.failureToShow
+        ) { change in
+            Button("Try Again") {
+                Task { await model.retry(change) }
+            }
+            Button("Cancel", role: .cancel, action: reload)
+        } message: { change in
+            Text(change.error.message)
+        }
+    }
+
+    private var failureTitle: LocalizedStringKey {
+        switch model.failureToShow {
+        case .delete(let expense, _): "Can’t delete “\(expense.title)”"
+        case .undo(let expense, _): "Can’t restore “\(expense.title)”"
+        case nil: ""
+        }
+    }
+
+    private var isShowingFailure: Binding<Bool> {
+        Binding {
+            model.failureToShow != nil
+        } set: { isShowing in
+            if !isShowing { model.failedChange = nil }
         }
     }
 
@@ -68,7 +104,14 @@ struct ExpensesView: View {
             }
             ForEach(model.days) { day in
                 Section {
-                    ForEach(day.expenses) { ExpenseRow(expense: $0) }
+                    ForEach(day.expenses) { expense in
+                        NavigationLink(value: expense) { ExpenseRow(expense: expense) }
+                            .swipeActions {
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    Task { await model.delete(expense) }
+                                }
+                            }
+                    }
                 } header: {
                     header(of: day)
                 }
@@ -81,6 +124,7 @@ struct ExpensesView: View {
         .overlay {
             if list.expenses.isEmpty { emptyState }
         }
+        .animation(.default, value: list)
     }
 
     private func total(of list: ExpenseList) -> some View {
@@ -148,7 +192,11 @@ struct ExpensesView: View {
     }
 
     private func add() {
-        form = model.newExpense()
+        model.form = model.newExpense()
+    }
+
+    private func undoDelete() {
+        Task { await model.undoDelete() }
     }
 
     private func reload() {
