@@ -1,4 +1,5 @@
 import Domain
+import Foundation
 import Synchronization
 import Testing
 
@@ -27,9 +28,9 @@ struct ExpenseFormModelTests {
     @Test func savesWhatWasTyped() async throws {
         let expenses = StubExpenses()
 
-        #expect(await filledModel(expenses).save())
+        let saved = try #require(await filledModel(expenses).save())
 
-        let saved = try #require(expenses.saved.first)
+        #expect(expenses.saved == [saved])
         #expect(saved.title == "Lunch")
         #expect(saved.amount == Money(minorUnits: 85_000))
         #expect(saved.category == .health)
@@ -48,6 +49,35 @@ struct ExpenseFormModelTests {
         #expect(model.hasChanges)
     }
 
+    @Test func anExpenseDatedAheadOfTodayKeepsItsDay() throws {
+        let dinner = try Expense.stub("Dinner", 300_000, on: .tuesday)
+        let model = ExpenseFormModel(
+            editing: dinner, expenses: StubExpenses(), places: StubPlaces(), currentDay: { .monday })
+
+        #expect(model.latestDay == .tuesday)
+        #expect(self.model(today: { .monday }).latestDay == .monday)
+    }
+
+    @Test func editingStartsWithTheExpenseAndSavesItUnderTheSameID() async throws {
+        let expenses = StubExpenses()
+        let taxi = try Expense(
+            id: UUID(), title: "Taxi", amount: Money(minorUnits: 62_000), category: .transportation,
+            day: .monday, location: "Airport", notes: "Receipt in the bag")
+        let model = ExpenseFormModel(
+            editing: taxi, expenses: expenses, places: StubPlaces(), currentDay: { .tuesday })
+        #expect(!model.hasChanges)
+
+        model.draft.amount = Money(minorUnits: 65_000)
+        #expect(model.hasChanges)
+        let saved = await model.save()
+
+        let changed = try Expense(
+            id: taxi.id, title: "Taxi", amount: Money(minorUnits: 65_000), category: .transportation,
+            day: .monday, location: "Airport", notes: "Receipt in the bag")
+        #expect(saved == changed)
+        #expect(expenses.saved == [changed])
+    }
+
     @Test func aFormLeftOpenOvernightKeepsItsDayAndKnowsTheNewOne() {
         var today = CalendarDay.monday
         let model = model { today }
@@ -63,7 +93,7 @@ struct ExpenseFormModelTests {
         let expenses = StubExpenses()
         let model = model(expenses)
 
-        #expect(await !model.save())
+        #expect(await model.save() == nil)
 
         #expect(model.problems == [.titleMissing, .amountMissing])
         #expect(expenses.saved.isEmpty)
@@ -94,12 +124,12 @@ struct ExpenseFormModelTests {
         }
         let model = filledModel(expenses)
 
-        #expect(await !model.save())
+        #expect(await model.save() == nil)
         #expect(model.failure == .serverUnreachable)
         #expect(model.draft.title == " Lunch ")
 
         isOffline.withLock { $0 = false }
-        #expect(await model.save())
+        #expect(await model.save() != nil)
         #expect(model.failure == nil)
         #expect(expenses.saved.count == 2)
         #expect(expenses.saved.first == expenses.saved.last)
@@ -129,10 +159,10 @@ struct ExpenseFormModelTests {
         async let first = model.save()
         for await _ in arrived {}
         #expect(model.isSaving)
-        #expect(await !model.save())
+        #expect(await model.save() == nil)
         answer.finish()
 
-        #expect(await first)
+        #expect(await first != nil)
         #expect(expenses.saved.count == 1)
         #expect(!model.isSaving)
     }

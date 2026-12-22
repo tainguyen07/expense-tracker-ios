@@ -37,8 +37,16 @@ final class ExpensesModel {
             .sorted { $0.day > $1.day }
     }
 
+    func expense(_ id: Expense.ID) -> Expense? {
+        list?.expenses.first { $0.id == id }
+    }
+
     func newExpense() -> ExpenseFormModel {
         ExpenseFormModel(expenses: expenses, places: places, currentDay: currentDay)
+    }
+
+    func edit(_ expense: Expense) -> ExpenseFormModel {
+        ExpenseFormModel(editing: expense, expenses: expenses, places: places, currentDay: currentDay)
     }
 
     func load() async {

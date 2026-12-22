@@ -3,10 +3,16 @@ import SwiftUI
 
 struct CategoryIcon: View {
     let category: ExpenseCategory
-    @ScaledMetric private var size = 36
+    @ScaledMetric private var size: CGFloat
+
+    init(category: ExpenseCategory, size: CGFloat = 36) {
+        self.category = category
+        _size = ScaledMetric(wrappedValue: size)
+    }
 
     var body: some View {
         Image(systemName: category.icon.symbol)
+            .font(.system(size: size / 2.1))
             .foregroundStyle(category.tint.color)
             .frame(width: size, height: size)
             .background(category.tint.color.opacity(0.14), in: .rect(cornerRadius: size / 3.6))

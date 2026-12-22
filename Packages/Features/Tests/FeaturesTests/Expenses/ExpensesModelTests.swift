@@ -146,4 +146,14 @@ struct ExpensesModelTests {
 
         #expect(model.newExpense().draft.day == .tuesday)
     }
+
+    @Test func editsTheExpenseThatWasOpened() async throws {
+        let lunch = try Expense.stub("Lunch", 85_000, on: .monday)
+        let expenses = StubExpenses()
+
+        let form = model(expenses).edit(lunch)
+
+        #expect(form.isEditing)
+        #expect(await form.save() == lunch)
+    }
 }

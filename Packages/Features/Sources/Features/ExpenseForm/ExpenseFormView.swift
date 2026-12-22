@@ -9,6 +9,7 @@ struct ExpenseFormView: View {
     private static let failureID = "failure"
 
     @Bindable var model: ExpenseFormModel
+    var onSave: (Expense) -> Void = { _ in }
     @FocusState private var focus: Field?
     @State private var isPickingDay = false
     @State private var isDiscarding = false
@@ -53,7 +54,7 @@ struct ExpenseFormView: View {
             .contentMargins(.top, 8, for: .scrollContent)
             .scrollDismissesKeyboard(.interactively)
             .disabled(model.isSaving)
-            .navigationTitle("New Expense")
+            .navigationTitle(model.isEditing ? "Edit Expense" : "New Expense")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -61,15 +62,25 @@ struct ExpenseFormView: View {
                         if model.hasChanges { isDiscarding = true } else { dismiss() }
                     }
                     .disabled(model.isSaving)
-                    .confirmationDialog("Discard this expense?", isPresented: $isDiscarding) {
-                        Button("Discard Expense", role: .destructive) { dismiss() }
+                    .confirmationDialog(discardQuestion, isPresented: $isDiscarding) {
+                        Button(discardAnswer, role: .destructive) { dismiss() }
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) { saveButton }
             }
         }
         .interactiveDismissDisabled(model.hasChanges)
-        .onAppear { focus = .amount }
+        .onAppear {
+            if !model.isEditing { focus = .amount }
+        }
+    }
+
+    private var discardQuestion: LocalizedStringKey {
+        model.isEditing ? "Discard your changes?" : "Discard this expense?"
+    }
+
+    private var discardAnswer: LocalizedStringKey {
+        model.isEditing ? "Discard Changes" : "Discard Expense"
     }
 
     private var saveButton: some View {
@@ -112,7 +123,7 @@ struct ExpenseFormView: View {
         }
         if isPickingDay {
             DatePicker(
-                "Date", selection: $model.draft.date, in: ...model.today.noon(in: .current),
+                "Date", selection: $model.draft.date, in: ...model.latestDay.noon(in: .current),
                 displayedComponents: .date
             )
             .datePickerStyle(.graphical)
@@ -174,7 +185,8 @@ struct ExpenseFormView: View {
 
     private func save() {
         Task {
-            if await model.save() {
+            if let expense = await model.save() {
+                onSave(expense)
                 dismiss()
             } else if let field = model.problems.firstField {
                 focus = field

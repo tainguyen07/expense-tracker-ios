@@ -30,6 +30,9 @@ struct ExpensesView: View {
                     ToolbarItem(placement: .topBarLeading) { accountMenu }
                     ToolbarItem(placement: .topBarTrailing) { addButton }
                 }
+                .navigationDestination(for: Expense.self) { expense in
+                    ExpenseDetailView(model: model, expense: expense)
+                }
         }
         .task(id: scenePhase) {
             if scenePhase == .active { await model.load() }
@@ -68,7 +71,9 @@ struct ExpensesView: View {
             }
             ForEach(model.days) { day in
                 Section {
-                    ForEach(day.expenses) { ExpenseRow(expense: $0) }
+                    ForEach(day.expenses) { expense in
+                        NavigationLink(value: expense) { ExpenseRow(expense: expense) }
+                    }
                 } header: {
                     header(of: day)
                 }
