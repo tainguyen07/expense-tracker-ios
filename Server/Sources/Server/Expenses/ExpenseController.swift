@@ -15,17 +15,8 @@ struct ExpenseController: RouteCollection {
 
     @Sendable private func list(_ request: Request) async throws -> ExpenseListResponse {
         let userID = try request.auth.require(UserSession.self).$user.id
-        let records = try await ExpenseRecord.query(on: request.db)
-            .filter(\.$id.$user.$id == userID)
-            .with(\.$category, withDeleted: true)
-            .sort(\.$day, .descending)
-            .sort(\.$createdAt, .descending)
-            .all()
-        return ExpenseListResponse(
-            expenses: try records.map { try $0.response() },
-            total: records.reduce(0) { $0 + $1.amount },
-            count: records.count
-        )
+        let query = try request.query.decode(ExpenseListRequest.self)
+        return try await ExpenseSearch(query, userID: userID).run(on: request.db)
     }
 
     @Sendable private func save(_ request: Request) async throws -> HTTPStatus {

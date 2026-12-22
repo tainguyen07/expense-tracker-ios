@@ -7,7 +7,7 @@ func configure(_ app: Application, database: SQLiteConfiguration, hashingCost: I
     app.passwords.use(.bcrypt(cost: hashingCost))
     app.migrations.add(
         CreateUsers(), CreateUserSessions(), CreateCategories(), CreateExpenses(), AddDeletionToExpenses(),
-        AddCustomCategories())
+        AddCustomCategories(), AddExpenseIndexes())
     try await app.autoMigrate()
 
     app.get("health") { _ in HTTPStatus.ok }

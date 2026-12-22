@@ -30,7 +30,7 @@ struct RemoteExpenseRepositoryTests {
         """
         {"expenses":[{"id":"\(lunch.id)","title":"Lunch","amount":85000,"day":"\(day)",
         "location":"Bến Thành","notes":"With Linh","category":{"id":"\(ExpenseCategory.food.id)",
-        "name":"Food","icon":"\(icon)","tint":"orange"}}],"total":2450000,"count":18}
+        "name":"Food","icon":"\(icon)","tint":"orange"}}],"total":2450000,"count":18,"next":"page 2"}
         """
     }
 
