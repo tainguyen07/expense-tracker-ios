@@ -164,7 +164,10 @@ final class ExpensesModel {
         latestLoad += 1
         if saved.id == openedID { opened = saved }
         if isNew { filter.widen(toShow: saved, today: today) }
-        if let list = loaded?.list { loaded?.list = list.replacing(saved) }
+        if let shown = loaded {
+            loaded?.list =
+                shown.query.matches(saved) ? shown.list.replacing(saved) : shown.list.removing([saved.id])
+        }
     }
 
     func delete(_ expense: Expense) async {
@@ -193,7 +196,7 @@ final class ExpensesModel {
     }
 
     private func restore(_ expense: Expense) async {
-        deleted = nil
+        if deleted?.id == expense.id { deleted = nil }
         do {
             try await expenses.save(expense)
             await load()
