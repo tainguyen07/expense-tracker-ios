@@ -25,9 +25,11 @@ cd expense-tracker-ios
 scripts/run.sh
 ```
 
-This starts the server and opens the app in an iPhone simulator. The first run took a little over two minutes on an M1 Mac that already had the packages in its cache. Without them, allow time for the download. For another device, add its name: `scripts/run.sh "iPad Pro"`.
+This starts the server and opens the app in an iPhone simulator. On an M1 Mac, the first run took a little over two minutes with the server's packages already in the cache. With an empty cache, building alone took four and a half minutes, including the download. For another device, add its name: `scripts/run.sh "iPad Pro"`.
 
 Create an account with any email address in a valid format, such as `me@example.com`, and a password of at least 8 characters. Nothing is sent to that address. To look around first, tap **Explore Sample Data**, which needs neither an account nor the server.
+
+If the script cannot find `simctl`, the command line tools are selected instead of Xcode. Choose Xcode in Xcode > Settings > Locations > Command Line Tools.
 
 ### From Xcode
 
