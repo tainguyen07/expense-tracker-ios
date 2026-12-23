@@ -112,7 +112,7 @@ Each screen was also driven on these simulators, and the pictures checked by eye
 
 ## Coding agents
 
-Coding agents helped write this project. The rules they follow are in [AGENTS.md](AGENTS.md), and `scripts/check.sh` enforces the ones a script can check.
+Coding agents wrote most of the code. I set the scope, approved the screens before any code was written, and chose the approach. The agents work under the rules in [AGENTS.md](AGENTS.md). Every change goes through a pull request, and `main` accepts it only when `scripts/check.sh` passes in CI. Separate agent reviews found some of the bugs fixed along the way.
 
 ## Copyright
 
