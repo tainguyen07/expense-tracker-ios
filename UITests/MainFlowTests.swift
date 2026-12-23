@@ -34,9 +34,12 @@ final class MainFlowTests: XCTestCase {
 
         expense("Team snacks for Friday").tap()
         app.buttons["Delete Expense"].tap()
-        waitForNo(expense("Team snacks for Friday"))
         app.buttons["Undo"].tap()
         waitFor(expense("Team snacks for Friday"))
+
+        expense("Team snacks for Friday").tap()
+        app.buttons["Delete Expense"].tap()
+        waitForNo(expense("Team snacks for Friday"))
     }
 
     func testSaysThatTheSampleIsNotKeptAndOffersAnAccount() {
