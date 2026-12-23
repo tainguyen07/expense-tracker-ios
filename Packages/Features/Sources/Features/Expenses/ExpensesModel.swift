@@ -196,7 +196,7 @@ final class ExpensesModel {
     }
 
     private func restore(_ expense: Expense) async {
-        deleted = nil
+        if deleted?.id == expense.id { deleted = nil }
         do {
             try await expenses.save(expense)
             await load()

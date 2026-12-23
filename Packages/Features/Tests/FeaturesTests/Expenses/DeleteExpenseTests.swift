@@ -188,6 +188,18 @@ struct DeleteExpenseTests {
         #expect(model.deleted == taxi)
     }
 
+    @Test func retryingAnUndoKeepsTheOfferToUndoALaterDelete() async {
+        let server = FakeServer(lunch, taxi, cinema)
+        let model = await loadedModel(server)
+        await model.delete(lunch)
+        await model.delete(taxi)
+
+        await model.retry(.undo(lunch, .serverUnreachable))
+
+        #expect(model.list == .stub(lunch, cinema))
+        #expect(model.deleted == taxi)
+    }
+
     @Test func aDeleteWhoseAnswerWasLostIsHarmlessToRepeat() async throws {
         let server = FakeServer(lunch, taxi)
         let model = await loadedModel(server)
