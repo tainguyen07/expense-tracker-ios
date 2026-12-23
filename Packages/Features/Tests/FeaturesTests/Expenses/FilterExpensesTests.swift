@@ -135,6 +135,21 @@ struct FilterExpensesTests {
         #expect(model.filter == ExpenseFilter())
     }
 
+    @Test func anEditThatLeavesTheFilterLeavesTheListWhenItCannotReload() async throws {
+        let server = FakeServer(lunch, taxi)
+        let model = await loadedModel(server)
+        let edited = try Expense.stub("Lunch", 85_000, id: lunch.id, on: oldCinema.day)
+        model.openedID = lunch.id
+        server.failure = .serverUnreachable
+
+        model.show(edited, isNew: false)
+        await model.load()
+
+        #expect(model.failure == .serverUnreachable)
+        #expect(model.list == .stub(taxi))
+        #expect(model.opened == edited)
+    }
+
     @Test func editingAnExpenseThatHasLeftTheListKeepsTheFilterAndShowsTheLastVersion() async throws {
         let server = FakeServer(lunch, taxi)
         let model = await loadedModel(server)
